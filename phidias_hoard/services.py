@@ -16,6 +16,7 @@ from collections import OrderedDict
 from hashlib import file_digest
 from pathlib import Path
 from typing import Any, Optional
+from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
 import numpy as np
@@ -189,11 +190,23 @@ class Services:
                 self._scenes.popitem(last=False)
 
     def _fetch_pose(self, piece_id: int, target: Path) -> None:
-        request = Request(f"{hub_url()}/api/agora/piece_file/{piece_id}",
+        url = hub_url()
+        request = Request(f"{url}/api/agora/piece_file/{piece_id}",
                           headers={"Authorization": f"Bearer {self.token}"})
         opener = build_opener(ProxyHandler({}), NoRedirect())
-        with opener.open(request, timeout=45) as response, target.open("wb") as stream:
-            shutil.copyfileobj(response, stream)
+        try:
+            with opener.open(request, timeout=45) as response, target.open("wb") as stream:
+                shutil.copyfileobj(response, stream)
+        except HTTPError as exc:
+            if exc.code in (401, 403):
+                raise PhidiasError(
+                    "unavailable",
+                    f"The Hub refused the station credential for piece #{piece_id} (HTTP {exc.code}). / "
+                    f"El Hub ha rechazado la credencial del puesto para la pieza #{piece_id} (HTTP {exc.code}).",
+                    f"Check that the station is registered with its order's Hub at {url}. / "
+                    f"Comprueba que el puesto está registrado en el Hub de la orden en {url}.",
+                ) from exc
+            raise
 
     def create_project(self, source: str, inner: str = "", name: str = "", *, print_handoff=None) -> dict[str, Any]:
         piece_id = (print_handoff or {}).get("piece_id")

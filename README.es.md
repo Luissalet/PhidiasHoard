@@ -93,12 +93,14 @@ milímetros.
 
 `faustus-plugin.json` (id `phidias`) registra la app como plugin de Faustus: Hoard Hub la arranca bajo demanda en el puerto 5251 y comprueba `/api/health`. Las mismas operaciones que usan los botones están al alcance de los asistentes por MCP (`mcp_server.py`, stdio), con imágenes de los materiales y de los modelos para que puedan juzgar el relieve que piden. Herramientas por grupo:
 
+Para los relevos de impresión, `print_import` acepta un ID de pieza o la ruta al GLB local, con su SHA-256. El puesto lee los IDs con su propia credencial registrada en el Hub de la orden (`HOARD_HUB_URL`).
+
 | Grupo | Herramientas |
 | --- | --- |
 | Biblioteca y proyectos | `status`, `library_scan`, `project_list`, `project_create`, `project_get`, `project_set`, `project_delete` |
 | Materiales | `material_look`, `material_set` |
 | Esculpido y remodelado | `sculpt_start`, `remodel_plan`, `remodel_set`, `remodel_start`, `direct_start` |
-| Sólido, asset e impresión | `close_start`, `split_start`, `asset_start`, `result_export` |
+| Sólido, asset e impresión | `print_import`, `print_import_undo`, `close_start`, `split_start`, `asset_start`, `result_export` |
 | Trabajos y vistas | `job_status`, `job_cancel`, `model_look` |
 | Ajustes | `settings_get`, `settings_set` |
 
