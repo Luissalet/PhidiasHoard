@@ -7,14 +7,17 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
 
 - Skills shelf (`hoard_link/skills.py`, wired in `api/agent.py`): the `skills` block of `faustus-plugin.json` names the
   library skills this app wants (slugs `game-scenery-remodel`, `blender-asset-production`, `web-3d-asset-pipeline`,
-  `verification-loop`, plus the closest by tags, 8 at most). They are copied to `data/skills/`, appended to the agent
-  instructions, served by `skills_list`, `skill_read` (slug, optional reference file), `skills_refresh`, `skills_library`
+  `verification-loop`, `studio-phidias-scenery` and `studio-figure-print-and-slice`, up to six). They are copied
+  to `data/skills/`, appended to the agent instructions, served by `skills_list`, `skill_read` (slug, optional
+  reference file), `skills_refresh`, `skills_library`
   (search the whole library) and `skills_assign` (put one on the shelf or take it off), returned as `skills` by
   `GET /api/agent/tools`, and offered as MCP prompts `skill-<slug>`. The button "Skills" opens the skills page
   (`/api/agent/skills/page`: what the app carries and why, the library with search, add, take away, read, refresh, and
   a form that writes a new skill into the library); choices live in `data/skills/choices.json`. Works from the copy
   with Faustus closed.
-  `game-scenery-remodel` (in the library) is the procedure for driving this app.
+  `game-scenery-remodel` covers scenery. The posed-figure handoff uses `studio-figure-print-and-slice`.
+  It leads from the closed mesh to a painted `orca` 3MF and a deposition check for multicolour slicing,
+  with a standard one-colour 3MF for single-filament prints.
 - Remodel (`remodel_plan`, `remodel_set`, `remodel_start`): split the model into connected pieces (position, size,
   profile = outline size at every height with corners, materials and texture repeats; equal shapes are one type),
   guess what each is, and build each in Blender (`remodel/blender_build.py`, with the Blender found or the `bpy`

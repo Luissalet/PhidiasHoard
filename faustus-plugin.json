@@ -30,7 +30,7 @@
     "production": {
       "handoffs": [
         {"accepts": "scenery-mesh", "produces": ["remodelled-scenery"], "skill": "game-scenery-remodel", "check": {"en": "Compare the profile and an isometric view, then verify axis orientation and dimensions.", "es": "Compara el perfil y una vista isométrica y comprueba la orientación de los ejes y las dimensiones."}},
-        {"accepts": "posed-figure-mesh", "produces": ["closed-print-mesh"], "skill": "studio-figure-print-and-slice", "check": {"en": "Import the pose revision and solid base, then check edge incidence in the exported 3MF and inspect the contacts in the slicer.", "es": "Importa la revisión de la pose y su peana sólida. Comprueba las aristas del 3MF exportado y los apoyos en el laminador."}}
+        {"accepts": "posed-figure-mesh", "produces": ["closed-print-mesh"], "skill": "studio-figure-print-and-slice", "check": {"en": "Import the pose revision and solid base. Check edge incidence in the closed mesh and contacts in the slicer. For multiple filaments, use the painted orca 3MF and verify deposition with hub_print_slice and profiles in palette order. For one filament, use a standard one-colour 3MF.", "es": "Importa la revisión de la pose y su peana sólida. Comprueba las aristas de la malla cerrada y los apoyos en el laminador. Para varios filamentos, usa el 3MF pintado orca y comprueba la deposición con hub_print_slice y los perfiles en orden de paleta. Para un filamento, usa un 3MF estándar de un color."}}
       ]
     },
     "copilot": true
