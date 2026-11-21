@@ -87,12 +87,14 @@ Declares production handoffs for remodelled scenery and closed figure meshes. Th
 
 `faustus-plugin.json` (id `phidias`) registers the app as a Faustus plugin: Hoard Hub starts it on demand on port 5251 and checks `/api/health`. The same operations the buttons use are available to assistants through MCP (`mcp_server.py`, stdio), with pictures of materials and models so they can judge the relief they ask for. Tools by group:
 
+For print handoffs, `print_import` accepts a piece ID or a local GLB path, with its SHA-256. The station reads piece IDs with its own credential registered at the order Hub (`HOARD_HUB_URL`).
+
 | Group | Tools |
 | --- | --- |
 | Library and projects | `status`, `library_scan`, `project_list`, `project_create`, `project_get`, `project_set`, `project_delete` |
 | Materials | `material_look`, `material_set` |
 | Sculpting and remodelling | `sculpt_start`, `remodel_plan`, `remodel_set`, `remodel_start`, `direct_start` |
-| Solid, asset and print files | `close_start`, `split_start`, `asset_start`, `result_export` |
+| Solid, asset and print files | `print_import`, `print_import_undo`, `close_start`, `split_start`, `asset_start`, `result_export` |
 | Jobs and views | `job_status`, `job_cancel`, `model_look` |
 | Settings | `settings_get`, `settings_set` |
 

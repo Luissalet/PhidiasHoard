@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import struct
 import subprocess
@@ -53,7 +54,7 @@ def test_health_and_catalogue(client):
 
 
 @pytest.mark.parametrize("by_piece", [False, True])
-def test_print_handoff_pins_pose_keeps_solid_base_and_checks_export(client, tmp_path, monkeypatch, by_piece):
+def test_print_handoff_pins_pose_keeps_solid_base_and_checks_export(client, tmp_path, monkeypatch, by_piece, request):
     source = tmp_path / "pose.glb"
     vertices = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
     doc = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(vertices)}],
@@ -72,11 +73,22 @@ def test_print_handoff_pins_pose_keeps_solid_base_and_checks_export(client, tmp_
 
     data = write_document(doc)
     if by_piece:
-        def fetch(piece_id, target):
-            assert piece_id == 24
-            target.write_bytes(source.read_bytes())
+        class PieceServer(BaseHTTPRequestHandler):
+            def do_GET(self):
+                assert self.path == "/api/agora/piece_file/24"
+                if self.headers.get("Authorization") != f"Bearer {client.svc.token}":
+                    self.send_error(401)
+                    return
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(source.read_bytes())
 
-        monkeypatch.setattr(client.svc, "_fetch_pose", fetch)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), PieceServer)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        monkeypatch.setenv("HOARD_HUB_URL", f"http://127.0.0.1:{server.server_port}")
+        request.addfinalizer(server.server_close)
+        request.addfinalizer(server.shutdown)
     entry = {"piece_id": 24} if by_piece else {"source": str(source), "source_ref": "hoard://vulcan/pose/1"}
     args = dict(**entry, source_sha256=sha256(data).hexdigest(), pose="turned", size_mm=216, solid_base=True)
     stale = client.post("/api/ui/call", json={"name": "print_import", "arguments": {**args, "source_sha256": "0" * 64}})
