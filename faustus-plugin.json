@@ -23,6 +23,10 @@
     "added-detail-patterns"
   ],
   "x-family": {
+    "isolated_instance": {
+      "data_env": "PHIDIAS_DATA_DIR",
+      "port_env": "PHIDIAS_PORT"
+    },
     "production": {
       "handoffs": [
         {"accepts": "scenery-mesh", "produces": ["remodelled-scenery"], "skill": "game-scenery-remodel", "check": {"en": "Compare the profile and an isometric view, then verify axis orientation and dimensions.", "es": "Compara el perfil y una vista isométrica y comprueba la orientación de los ejes y las dimensiones."}},
