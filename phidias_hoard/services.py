@@ -346,6 +346,7 @@ class Services:
     def update_project(self, pid: str, name: Optional[str] = None, settings: Optional[dict[str, Any]] = None,
                        materials: Optional[dict[str, dict[str, Any]]] = None) -> dict[str, Any]:
         project = self.store.get(pid)
+        resized = False
         if name:
             project["name"] = name.strip()[:120]
         if settings:
@@ -358,11 +359,6 @@ class Services:
             st = sculpting.SculptSettings.from_dict(merged)
             resized = st.size_mm != self._settings_of(project).size_mm
             project["settings"] = {k: getattr(st, k) for k in PROJECT_SETTINGS}
-            if resized:
-                try:
-                    self._write_before(project, self.scene(pid))
-                except Exception:
-                    log.exception("before view")
         if materials:
             for mname, change in materials.items():
                 targets = list(project["materials"]) if mname == "*" else [mname]
@@ -389,6 +385,11 @@ class Services:
                     if change.get("smooth") is not None:
                         cur["smooth"] = float(min(max(float(change["smooth"]), 0.0), 8.0))
         self.store.save(project)
+        if resized:
+            try:
+                self._write_before(project, self.scene(pid))
+            except Exception:
+                log.exception("before view")
         return self.project(pid)
 
     def delete_project(self, pid: str) -> dict[str, Any]:
