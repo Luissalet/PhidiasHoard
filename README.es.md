@@ -21,8 +21,7 @@ milímetros.
   su hueco. Las losas y peanas siguen su perfil con biseles. Las vigas y limatesas siguen su línea, recta o curva.
   Las escaleras llevan peldaños. El resto de piezas se pueden conservar y limpiar. Un tejado con los aleros curvos
   se puede reconstruir con esa curva medida y completar por debajo. Un tejado con una plataforma o una trampilla
-  puede conservar su forma y recibir las tejas a lo largo de sus faldones. Las piezas conservadas y esos tejados completan los lados exteriores planos
-  cuyo borde abarca toda la pieza. Pon **Completar lado ausente** a 0 en los controles de la pieza o usa
+  puede conservar su forma y recibir las tejas a lo largo de sus faldones. Las piezas conservadas y esos tejados pueden cerrar un lado exterior cuando el borde forma un bucle simple, plano y amplio (que cubre al menos el 80 % de la pieza en los dos ejes de ese plano); una pieza conservada con grosor explícito omite ese cierre. Pon **Completar lado ausente** a 0 en los controles de la pieza o usa
   `cap: 0` en `remodel_set` para dejar el borde abierto. Algunos constructores
   modelan en las caras lo que dibujan las texturas (paneles, marcos, bandas, juntas). En los quads alineados, la
   retícula sigue los téxeles donde cambia la altura, con escalones hacia fuera y hacia dentro. Los triángulos y los
@@ -37,8 +36,7 @@ milímetros.
   y un OBJ con los modificadores aplicados. El estudio indica cuántos quads, triángulos y n-gons hay. La vista 3D
   y las imágenes pueden mostrar las aristas de la malla remodelada.
 - **Biblioteca**: dile en qué carpetas guardas los modelos. Lista cada OBJ (con su MTL y texturas), Collada (`.dae`),
-  GLB, glTF, FBX y `.blend` que encuentra, también dentro de zips, agrupados por carpeta. Agrupa los formatos
-  duplicados por nombre y carpeta y prefiere la copia descomprimida cuando coincide con un escenario de un ZIP.
+  GLB, glTF, FBX y `.blend` que encuentra, también dentro de zips, agrupados por carpeta. Agrupa los sueltos por grupo, carpeta y nombre base, y lo que hay dentro de cada ZIP por su carpeta interna y nombre base. Un suelto oculta cualquier entrada de un ZIP del mismo grupo con el mismo nombre base, aunque esté en otra carpeta.
   El orden de preferencia es GLB, glTF, Collada, OBJ, FBX y `.blend`.
 - **Proyecto**: al abrir un modelo lee su geometría y sus materiales y propone una receta para cada material. Si el
   modelo está en un ZIP, Phidias extrae en el proyecto la carpeta que lo contiene y sus subcarpetas. Si esa ruta
@@ -126,7 +124,7 @@ indica bordes abiertos, aristas no manifold, incoherencias de orientación y tri
 | Trabajos y vistas | `job_status`, `job_cancel`, `model_look` |
 | Ajustes | `settings_get`, `settings_set` |
 
-Cuando Phidias tiene copias locales de las skills de la familia, las ofrece en las instrucciones de los agentes y
+Phidias lleva los procedimientos de la familia que necesita su trabajo (remodelar escenarios de juegos, producir assets en Blender, preparar 3D para la web, verificar un resultado). Cuando Phidias tiene copias locales de las skills de la familia, las ofrece en las instrucciones de los agentes y
 como prompts MCP. Usa `skills_list` y `skill_read` para listarlas y leerlas, `skills_refresh` para actualizar las
 copias, y `skills_library` y `skills_assign` para buscar en la biblioteca o elegir qué skills guarda Phidias. El
 botón **Skills** abre la página de gestión en `/api/agent/skills/page`, donde también puedes escribir una nueva.
@@ -178,7 +176,7 @@ La inferencia se ejecuta en el PC por CPU.
   receta `relief` y un atlas horneado sin mapas de normales puede dar menos detalle que las texturas originales.
 - El sólido cerrado pierde el detalle más fino que su tamaño de vóxel. Comprueba los soportes y la posibilidad
   de impresión en el laminador.
-- El asset de juego usa un material gris neutro. El FBX incluye el mapa de normales. El mapa de oclusión va en
+- El asset de juego no lleva mapa de color: usa un material gris neutro. El FBX incluye el mapa de normales. El mapa de oclusión va en
   el glTF y en un PNG.
 - Las hojas y los árboles en plano se mantienen como láminas, con grosor si está activado.
 

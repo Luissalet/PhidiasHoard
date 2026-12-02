@@ -20,8 +20,7 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
   or as a ring with its hole. Slabs and plinths follow their profile with bevels. Beams and hip ridges follow their
   own line, straight or curved. Stairs get real steps. Other pieces can be kept and cleaned up. A roof with curved
   eaves can be rebuilt to that measured curve and completed underneath. A roof with a platform or hatch can keep
-  its shape and get tiles along its slopes. Retained pieces and tiled roofs can complete a missing planar outer
-  side when its border spans the piece. Set **Completar lado ausente** to 0 in the piece controls or use
+  its shape and get tiles along its slopes. Retained pieces and tiled roofs can close an outer side when its border forms a simple, flat and wide loop (covering at least 80 % of the piece on both axes of that plane); a retained piece with an explicit thickness skips it. Set **Completar lado ausente** to 0 in the piece controls or use
   `cap: 0` in `remodel_set` to leave the border open. Selected builders model
   what the textures draw (panels, frames, bands, joints) into the faces. On aligned quads, the grid follows the texels
   where the height changes, raised and sunk in steps. Triangles and turned mappings can use a fine grid of quads
@@ -35,8 +34,7 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
   and live bevel modifiers, and an OBJ with the modifiers applied. The studio reports quads, triangles and n-gons.
   The 3D view and pictures can show the remodelled mesh's own edges.
 - **Library**: point it at the folders where you keep game models. It lists OBJ (with its MTL and textures),
-  Collada (`.dae`), GLB, glTF, FBX and `.blend` files, including those in ZIP archives, grouped by folder. It groups
-  duplicate formats by name and folder and prefers an unpacked copy when it matches an archived scene. The format
+  Collada (`.dae`), GLB, glTF, FBX and `.blend` files, including those in ZIP archives, grouped by folder. Loose files are grouped by library group, folder and base name, and the files inside each ZIP by their inner folder and base name. A loose file hides any archived entry of the same group with the same base name, even from another folder. The format
   priority is GLB, glTF, Collada, OBJ, FBX, then `.blend`.
 - **Project**: opening a model reads its geometry and materials and guesses a recipe for each material. For a ZIP,
   Phidias extracts the folder containing the selected model, including its subfolders, into the project. If that path
@@ -120,7 +118,7 @@ and degenerate triangles.
 | Jobs and views | `job_status`, `job_cancel`, `model_look` |
 | Settings | `settings_get`, `settings_set` |
 
-When Phidias has local copies of its family skills, they appear in the agent instructions and as MCP prompts. Use
+Phidias carries the family procedures its work needs (remodelling game scenery, Blender asset production, 3D for the web, verifying a result). When Phidias has local copies of its family skills, they appear in the agent instructions and as MCP prompts. Use
 `skills_list` and `skill_read` to list and read them, `skills_refresh` to update the copies, and `skills_library` and
 `skills_assign` to search the library or change which skills Phidias carries. The **Skills** button opens the
 management page at `/api/agent/skills/page`, where you can also write a new skill.
@@ -169,7 +167,7 @@ or specify an existing Python with Torch and Transformers in **Ajustes**. `PHIDI
 - Texture-based relief depends on the source texture. Plain colours give no relief in the `relief` recipe, and a
   baked atlas without normal maps can give less detail than the original textures.
 - The watertight solid loses detail finer than its voxel size. Check supports and printability in the slicer.
-- The game asset uses a neutral grey material. The FBX embeds the normal map. The occlusion map travels in the glTF
+- The game asset has no colour map: it uses a neutral grey material. The FBX embeds the normal map. The occlusion map travels in the glTF
   and as a PNG.
 - Leaves and tree cards stay sheets, with thickness when enabled.
 
