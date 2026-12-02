@@ -13,6 +13,8 @@ import zipfile
 
 import pytest
 
+from phidias_hoard.engine import meshio
+
 from .test_engine import write_wall
 
 
@@ -533,3 +535,26 @@ def test_agents_get_the_skills_the_app_asks_the_library_for(client, tmp_path):
     finally:
         shelf.library, shelf.wants, shelf._checked = old
     assert family_skills.parse("no front matter")[0] == {}
+
+
+def test_zip_import_rejects_excessive_expanded_size_and_removes_project(client, tmp_path, monkeypatch):
+    folder = tmp_path / "lib" / "Torre"
+    pack = tmp_path / "large.zip"
+    members = [(name, (folder / name).read_bytes()) for name in ("wall.obj", "wall.mtl", "brick.png")]
+    with zipfile.ZipFile(pack, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, content in members:
+            archive.writestr(f"Scene/{name}", content)
+        archive.writestr("Unrelated/unused.png", b" " * 2048)
+    expanded_bytes = sum(len(content) for _, content in members)
+    monkeypatch.setattr(meshio, "MAX_EXTRACTED_ZIP_BYTES", expanded_bytes - 1, raising=False)
+
+    response = client.post("/api/ui/call", json={"name": "project_create", "arguments": {"source": str(pack)}})
+
+    assert response.status_code == 413, response.text
+    assert response.json()["code"] == "too_big"
+    assert call(client, "project_list")["projects"] == []
+    assert list(client.svc.config.projects_dir.iterdir()) == []
+
+    monkeypatch.setattr(meshio, "MAX_EXTRACTED_ZIP_BYTES", expanded_bytes)
+    result = call(client, "project_create", source=str(pack))
+    assert result["source"]["inner"] == "Scene/wall.obj"

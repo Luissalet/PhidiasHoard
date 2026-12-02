@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import os
 import re
+import shutil
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -602,6 +603,13 @@ def zip_models(zip_path: Path) -> list[str]:
         return []
 
 
+MAX_EXTRACTED_ZIP_BYTES = 4 * 1024**3
+
+
+class ZipTooLarge(ValueError):
+    pass
+
+
 def extract_zip(zip_path: Path, dest: Path, only_under: str = "") -> None:
     """Unpack a zip (only the entries under the folder ``only_under`` when given) without ever leaving ``dest``."""
     dest = Path(dest)
@@ -609,6 +617,7 @@ def extract_zip(zip_path: Path, dest: Path, only_under: str = "") -> None:
     root = dest.resolve()
     prefix = only_under.replace("\\", "/").strip("/")
     prefix = prefix + "/" if prefix else ""
+    expanded_bytes = 0
     with zipfile.ZipFile(zip_path) as z:
         for info in z.infolist():
             if prefix and not info.filename.replace("\\", "/").startswith(prefix):
@@ -619,9 +628,12 @@ def extract_zip(zip_path: Path, dest: Path, only_under: str = "") -> None:
             if info.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
                 continue
+            expanded_bytes += info.file_size
+            if expanded_bytes > MAX_EXTRACTED_ZIP_BYTES:
+                raise ZipTooLarge("The extracted ZIP files exceed 4 GiB. / Los archivos descomprimidos del ZIP superan 4 GiB.")
             target.parent.mkdir(parents=True, exist_ok=True)
             with z.open(info) as src, open(target, "wb") as out:
-                out.write(src.read())
+                shutil.copyfileobj(src, out, length=1024 * 1024)
 
 
 MODEL_RANK = {ext: i for i, ext in enumerate((".glb", ".gltf", ".dae", ".obj", *BLENDER_EXTS))}

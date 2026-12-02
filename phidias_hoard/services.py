@@ -254,7 +254,10 @@ class Services:
                 folder = inner.replace("\\", "/").rpartition("/")[0]
                 if folder.lower().endswith("/obj"):        # textures of an OBJ folder may sit one level up
                     folder = folder[:-4]
-                meshio.extract_zip(path, pdir / "src", folder)
+                try:
+                    meshio.extract_zip(path, pdir / "src", folder)
+                except meshio.ZipTooLarge as exc:
+                    raise PhidiasError("too_big", str(exc)) from exc
             if not original.is_file():
                 raise PhidiasError("not_found", f"El ZIP no contiene el modelo {inner}.")
             model = original
