@@ -40,8 +40,10 @@ milímetros.
   GLB, glTF, FBX y `.blend` que encuentra, también dentro de zips, agrupados por carpeta. Agrupa los formatos
   duplicados por nombre y carpeta y prefiere la copia descomprimida cuando coincide con un escenario de un ZIP.
   El orden de preferencia es GLB, glTF, Collada, OBJ, FBX y `.blend`.
-- **Proyecto**: al abrir un modelo lee su geometría y sus materiales y propone una receta para cada material. El
-  modelo seleccionado y sus archivos se descomprimen en el proyecto si vienen de un ZIP. Los archivos sueltos
+- **Proyecto**: al abrir un modelo lee su geometría y sus materiales y propone una receta para cada material. Si el
+  modelo está en un ZIP, Phidias extrae en el proyecto la carpeta que lo contiene y sus subcarpetas. Si esa ruta
+  termina en `/obj` (sin distinguir mayúsculas), extrae la carpeta superior. Si el modelo está en la raíz del ZIP,
+  extrae todo el archivo. Omite las entradas que quedarían fuera del directorio de extracción. Los archivos sueltos
   se leen desde su ubicación original.
 - **Recetas por material**
   - *Mapa de normales*: cuando el juego trae uno utilizable, el relieve se integra a partir de él sobre la propia malla, así que
@@ -104,7 +106,7 @@ cubren vistas, orientación, dimensiones y apoyos de impresión. El botón **Fau
 `HOARD_COPILOT=0` para ocultar el panel y el botón.
 
 `faustus-plugin.json` (id `phidias`) registra la aplicación como plugin de Faustus. Hoard Hub la arranca bajo demanda
-en el puerto 5251 y comprueba `GET /api/health`. El puente MCP por stdio (`mcp_server.py`) consulta
+con el puerto 5251 por defecto y comprueba `GET /api/health`. El puente MCP por stdio (`mcp_server.py`) consulta
 `GET /api/agent/tools` y llama a `POST /api/agent/call` con autenticación Bearer y los campos `name` y `arguments`.
 `material_look` y `model_look` devuelven imágenes por MCP. Consulta `GET /api/status` para ver las carpetas de
 biblioteca, la disponibilidad de Blender y el estado de los trabajos y del modelo con visión.

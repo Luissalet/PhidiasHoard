@@ -38,8 +38,10 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
   Collada (`.dae`), GLB, glTF, FBX and `.blend` files, including those in ZIP archives, grouped by folder. It groups
   duplicate formats by name and folder and prefers an unpacked copy when it matches an archived scene. The format
   priority is GLB, glTF, Collada, OBJ, FBX, then `.blend`.
-- **Project**: opening a model reads its geometry and materials and guesses a recipe for each material. The selected model
-  and related files are unpacked into the project when they come from a ZIP. Loose sources stay where they are.
+- **Project**: opening a model reads its geometry and materials and guesses a recipe for each material. For a ZIP,
+  Phidias extracts the folder containing the selected model, including its subfolders, into the project. If that path
+  ends in `/obj` (case-insensitive), it extracts the parent folder. If the model is at the ZIP root, it extracts the
+  whole archive. Entries that would escape the extraction directory are skipped. Loose sources stay where they are.
 - **Recipes per material**
   - *Normal map*: when the game ships a usable one, the relief is integrated from it on the mesh itself, so it works with
     tiling textures, mirrored halves and baked atlases alike.
@@ -96,9 +98,10 @@ The plugin declares production handoffs for remodelled scenery and closed figure
 orientation, dimensions and print contacts. The **Faustus** button opens the shared copilot panel. Set
 `HOARD_COPILOT=0` to hide the panel and launcher.
 
-`faustus-plugin.json` (id `phidias`) registers the app as a Faustus plugin. Hoard Hub starts it on demand on port
-5251 and checks `GET /api/health`. The stdio MCP bridge (`mcp_server.py`) reads `GET /api/agent/tools` and sends
-Bearer-authenticated requests to `POST /api/agent/call` with `name` and `arguments`. `material_look` and `model_look`
+`faustus-plugin.json` (id `phidias`) registers the app as a Faustus plugin. Hoard Hub starts it on demand, using
+port 5251 by default, and checks `GET /api/health`. The stdio MCP bridge (`mcp_server.py`) reads
+`GET /api/agent/tools` and sends Bearer-authenticated requests to `POST /api/agent/call` with `name` and `arguments`.
+`material_look` and `model_look`
 return pictures as MCP images. Use `GET /api/status` for the library folders, Blender availability,
 and the status of jobs and the vision model.
 
