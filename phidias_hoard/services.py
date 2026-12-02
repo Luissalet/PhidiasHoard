@@ -79,13 +79,18 @@ class Services:
             self._worker = None
 
     def health(self) -> dict[str, Any]:
-        return {"projects": len(self.store.list()), "jobs_running": sum(1 for j in self.jobs.values() if j["state"] == "running")}
+        projects = len(self.store.list())
+        with self._lock:
+            return {"projects": projects, "jobs_running": sum(1 for j in self.jobs.values() if j["state"] == "running")}
 
     def status(self) -> dict[str, Any]:
         blender = finish.find_blender(self.settings["blender"])
-        return {"version": __version__, "projects": len(self.store.list()), "library_dirs": self.settings["library_dirs"],
-                "blender": blender or "", "can_close": bool(blender), "patterns": list(patterns.PATTERNS), "pattern_labels": patterns.LABELS, "model": self.llm.status(),
-                "jobs": [self._job_public(j) for j in self.jobs.values() if j["state"] in ("queued", "running")]}
+        status = {"version": __version__, "projects": len(self.store.list()), "library_dirs": self.settings["library_dirs"],
+                  "blender": blender or "", "can_close": bool(blender), "patterns": list(patterns.PATTERNS),
+                  "pattern_labels": patterns.LABELS, "model": self.llm.status()}
+        with self._lock:
+            status["jobs"] = [self._job_public(j) for j in self.jobs.values() if j["state"] in ("queued", "running")]
+        return status
 
     # ------------------------------------------------------------------ library
     def library(self, refresh: bool = False) -> dict[str, Any]:
@@ -339,8 +344,9 @@ class Services:
 
     def project(self, pid: str) -> dict[str, Any]:
         project = self.store.get(pid)
-        project["job"] = next((self._job_public(j) for j in reversed(self.jobs.values())
-                               if j["project_id"] == pid and j["state"] in ("queued", "running")), None)
+        with self._lock:
+            project["job"] = next((self._job_public(j) for j in reversed(self.jobs.values())
+                                   if j["project_id"] == pid and j["state"] in ("queued", "running")), None)
         return project
 
     def update_project(self, pid: str, name: Optional[str] = None, settings: Optional[dict[str, Any]] = None,
