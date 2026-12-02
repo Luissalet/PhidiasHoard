@@ -112,8 +112,8 @@ class Settings:
                     continue
                 data[key] = value
             data = normalize(data)
-            self._data = data
             write_json_atomic(self.path, data)
+            self._data = data
         return self.get()
 
 
