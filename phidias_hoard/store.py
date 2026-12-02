@@ -58,6 +58,9 @@ class Store:
 
     def delete(self, pid: str) -> None:
         d = self.dir(pid)
-        self.get(pid)
         with self._lock:
-            shutil.rmtree(d, ignore_errors=True)
+            self.get(pid)
+            try:
+                shutil.rmtree(d)
+            except OSError as exc:
+                raise PhidiasError("failed", "Could not delete the project. / No se pudo borrar el proyecto.") from exc
