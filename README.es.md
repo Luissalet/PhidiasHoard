@@ -36,7 +36,7 @@ milímetros.
   y un OBJ con los modificadores aplicados. El estudio indica cuántos quads, triángulos y n-gons hay. La vista 3D
   y las imágenes pueden mostrar las aristas de la malla remodelada.
 - **Biblioteca**: dile en qué carpetas guardas los modelos. Lista cada OBJ (con su MTL y texturas), Collada (`.dae`),
-  GLB, glTF, FBX y `.blend` que encuentra, también dentro de zips, agrupados por carpeta. Agrupa los sueltos por grupo, carpeta y nombre base, y lo que hay dentro de cada ZIP por su carpeta interna y nombre base. Un suelto oculta cualquier entrada de un ZIP del mismo grupo con el mismo nombre base, aunque esté en otra carpeta.
+  GLB, glTF, FBX y `.blend` que encuentra, también dentro de zips, agrupados por carpeta. Agrupa los sueltos por grupo, carpeta y nombre base, y lo que hay dentro de cada ZIP por su carpeta interna y nombre base; en los dos casos, una carpeta llamada `OBJ` (en mayúsculas o minúsculas) cuenta como su carpeta padre. Un suelto oculta cualquier entrada de un ZIP del mismo grupo con el mismo nombre base, aunque esté en otra carpeta.
   El orden de preferencia es GLB, glTF, Collada, OBJ, FBX y `.blend`.
 - **Proyecto**: al abrir un modelo lee su geometría y sus materiales y propone una receta para cada material. Si el
   modelo está en un ZIP, Phidias extrae en el proyecto la carpeta que lo contiene y sus subcarpetas. Si esa ruta

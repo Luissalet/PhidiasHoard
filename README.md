@@ -34,7 +34,7 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
   and live bevel modifiers, and an OBJ with the modifiers applied. The studio reports quads, triangles and n-gons.
   The 3D view and pictures can show the remodelled mesh's own edges.
 - **Library**: point it at the folders where you keep game models. It lists OBJ (with its MTL and textures),
-  Collada (`.dae`), GLB, glTF, FBX and `.blend` files, including those in ZIP archives, grouped by folder. Loose files are grouped by library group, folder and base name, and the files inside each ZIP by their inner folder and base name. A loose file hides any archived entry of the same group with the same base name, even from another folder. The format
+  Collada (`.dae`), GLB, glTF, FBX and `.blend` files, including those in ZIP archives, grouped by folder. Loose files are grouped by library group, folder and base name, and the files inside each ZIP by their inner folder and base name; a folder named `OBJ` (any letter case) counts as its parent folder in both cases. A loose file hides any archived entry of the same group with the same base name, even from another folder. The format
   priority is GLB, glTF, Collada, OBJ, FBX, then `.blend`.
 - **Project**: opening a model reads its geometry and materials and guesses a recipe for each material. For a ZIP,
   Phidias extracts the folder containing the selected model, including its subfolders, into the project. If that path
