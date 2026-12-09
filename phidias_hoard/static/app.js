@@ -183,6 +183,20 @@ async function removeProject(p) {
   } catch (err) { fail(err); }
 }
 
+// ------------------------------------------------------------------ the project's address: #/project/<id>
+const routeProject = () => { const m = /^#\/project\/([A-Za-z0-9]+)$/.exec(location.hash); return m ? m[1] : null; };
+function setRoute(id) {
+  const hash = id ? `#/project/${id}` : '';
+  if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
+}
+function drawRelated(p) {
+  const box = $('related');
+  if (!box || !p) return;
+  box.setAttribute('item-title', p.name);
+  box.setAttribute('uri', `hoard://phidias/project/${p.id}`);
+}
+window.addEventListener('hashchange', () => { const id = routeProject(); if (id && (!state.project || state.project.id !== id)) openProject(id); });
+
 async function openProject(id) {
   try { setProject(await call('project_get', { project_id: id })); } catch (err) { fail(err); }
 }
@@ -192,6 +206,7 @@ function setProject(p, keepView = false) {
   const changed = !state.project || !p || state.project.id !== p.id;
   state.project = p;
   store('project', p ? p.id : '');
+  setRoute(p ? p.id : null); drawRelated(p);
   $('right').hidden = !p;
   $('empty').hidden = !!p;
   $('project-title').textContent = p ? p.name : '';
@@ -617,6 +632,8 @@ $('bulk-depth').addEventListener('change', async (ev) => {
 
 (async function boot() {
   await Promise.all([loadLibrary(), loadProjects()]);
-  const last = store('project');
+  const wanted = routeProject();        // an address (#/project/<id>) wins over the last project opened here
+  if (wanted) { await openProject(wanted); if (!state.project) setRoute(null); }
+  const last = !state.project && store('project');
   if (last && state.projects.some((p) => p.id === last)) openProject(last);
 })();

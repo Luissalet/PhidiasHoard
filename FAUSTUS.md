@@ -161,3 +161,5 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
 ## App Dock
 
 La guarda de peticiones es la común de la familia, con la regla del App Dock: una navegación enmarcada (`iframe`/`frame`, solo GET) desde un origen de Faustus conocido pasa; los orígenes ajenos y los marcos `embed`/`object` se rechazan.
+
+Family addresses (wave C, 09-12-2026): `x-family.open` maps `hoard://phidias/project/<id>` (and `export`) to `/#/project/<id>`, which the page reads at start and on hash change; the open project carries `<hoard-related>` served by `phidias_hoard/family_related.py` (question = stored name, personal scope imposed). Tests: `tests/test_family_addresses.py`.

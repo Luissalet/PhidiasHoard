@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import APP_ID, SERVICE, __version__
+from . import APP_ID, SERVICE, __version__, family_related
 from .api import ROUTERS
 from .api.agent import SHELF
 from .config import Config
@@ -63,6 +63,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     app.include_router(health_router(SERVICE, __version__, extra=lambda: _health(app)))
     for router in ROUTERS:
         app.include_router(router)
+    family_related.install(app)         # project addresses: "Related across the family" on the open project
     install_pwa(app, name="Phidias's Hoard", short_name="Phidias", theme="#1a1916", background="#1a1916", cache="phidias-hoard-assets",
                 lang="es", static_dir=STATIC_DIR, version=__version__)
     install_spa(app, STATIC_DIR)
