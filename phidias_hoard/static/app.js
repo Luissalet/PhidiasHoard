@@ -417,15 +417,15 @@ function refreshButtons() {
   $('btn-direct').disabled = !p || busy;
   $('btn-remodel').disabled = !p || busy;
   $('btn-remodel-ai').disabled = !p || busy;
-  $('btn-remodel').textContent = r.remodel ? 'Volver a remodelar' : 'Remodelar';
+  $('btn-remodel').textContent = t(r.remodel ? 'Volver a remodelar' : 'Remodelar');
   const rm = state.which === 'remodel';
   const asset = state.which === 'asset';
-  $('btn-download').textContent = rm ? 'Descargar .blend' : (asset ? 'Descargar .glb' : 'Descargar STL');
+  $('btn-download').textContent = t(rm ? 'Descargar .blend' : (asset ? 'Descargar .glb' : 'Descargar STL'));
   $('btn-download-obj').hidden = !rm;
-  $('btn-sculpt').textContent = r.sculpt ? 'Volver a esculpir' : 'Esculpir';
+  $('btn-sculpt').textContent = t(r.sculpt ? 'Volver a esculpir' : 'Esculpir');
   $('btn-close').disabled = !p || busy || !r.sculpt;
   $('btn-asset').disabled = !p || busy || !r.sculpt;
-  $('btn-asset').textContent = r.asset ? 'Rehacer asset' : 'Preparar asset';
+  $('btn-asset').textContent = t(r.asset ? 'Rehacer asset' : 'Preparar asset');
   drawAssetFiles(p, r);
   $('print-card').hidden = !p || !r.sculpt;
   $('btn-split').disabled = busy || !r.closed?.watertight;
@@ -452,33 +452,41 @@ function drawResult() {
     'data-hoard-uri': file.uri, title: file.name, text: t('Abrir archivo enviado') })));
   if (!p) return;
   const src = p.source;
-  bar.append(el('span', {}, 'Origen: ', el('b', { text: `${nf.format(src.triangles)} triángulos` }), ` · ${src.format.toUpperCase()}`));
+  const triangleCount = (n) => t('${n} triángulos', { n: nf.format(n) });
+  const measurements = (values, unit) => el('span', {}, t('Medidas') + ': ',
+    el('b', { text: `${values.map((v) => nf.format(v)).join(' × ')} ${unit}` }));
+  bar.append(el('span', {}, t('Origen') + ': ', el('b', { text: triangleCount(src.triangles) }), ` · ${src.format.toUpperCase()}`));
   if (state.which === 'remodel' && (p.results || {}).remodel) {
     const m = p.results.remodel;
-    bar.append(el('span', {}, 'Remodelado: ', el('b', { text: `${nf.format(m.quads)} quads` }), ` · ${nf.format(m.tris)} triángulos · ${nf.format(m.ngons)} n-gons · ${nf.format(m.verts)} vértices`));
-    bar.append(el('span', { text: `${m.objects} objetos de ${m.pieces} piezas` }));
-    if (m.completed_sides) bar.append(el('span', { text: m.completed_sides === 1 ? 'Un lado completado' : `${m.completed_sides} lados completados` }));
-    bar.append(el('span', {}, 'Medidas: ', el('b', { text: `${m.size_mm.map((v) => v.toFixed(1)).join(' × ')} mm` })));
+    bar.append(el('span', {}, t('Remodelado') + ': ', el('b', { text: `${nf.format(m.quads)} quads` }),
+      ` · ${triangleCount(m.tris)} · ${nf.format(m.ngons)} n-gons · ${t('${n} vértices', { n: nf.format(m.verts) })}`));
+    bar.append(el('span', { text: t('${objects} objetos de ${pieces} piezas', m) }));
+    if (m.completed_sides) bar.append(el('span', { text: t(m.completed_sides === 1 ? 'Un lado completado' : '${n} lados completados', { n: m.completed_sides }) }));
+    bar.append(measurements(m.size_mm, 'mm'));
     bar.append(el('span', { text: `${m.seconds} s` }));
     return;
   }
   if (state.which === 'asset' && (p.results || {}).asset) {
     const a = p.results.asset;
-    bar.append(el('span', {}, 'Asset: ', el('b', { text: `${nf.format(a.triangles)} triángulos` }), a.low_quads ? ` · ${nf.format(a.low_quads)} quads` : '', ` · ${a.method === 'quadriflow' ? 'QuadriFlow' : 'decimación'}`));
-    bar.append(el('span', {}, 'Medidas: ', el('b', { text: `${a.size_m.map((v) => v.toFixed(2)).join(' × ')} m` })));
-    bar.append(el('span', { text: `Mapas de ${a.spec.texture_px} px · las UV ocupan el ${Math.round(a.uv_coverage * 100)} %` }));
+    bar.append(el('span', {}, t('Asset de juego') + ': ', el('b', { text: triangleCount(a.triangles) }),
+      a.low_quads ? ` · ${nf.format(a.low_quads)} quads` : '', ` · ${a.method === 'quadriflow' ? 'QuadriFlow' : t('decimación')}`));
+    bar.append(measurements(a.size_m, 'm'));
+    bar.append(el('span', { text: t('Mapas de ${px} px · Ocupación UV: ${coverage} %', { px: a.spec.texture_px, coverage: Math.round(a.uv_coverage * 100) }) }));
     for (const note of a.notes || []) bar.append(el('span', { class: 'warn', text: note }));
     bar.append(el('span', { text: `${a.seconds} s` }));
     return;
   }
   const r = (p.results || {})[state.which === 'before' ? 'sculpt' : state.which];
-  if (!r) { bar.append(el('span', { text: 'Sin esculpir todavía.' })); return; }
-  bar.append(el('span', {}, `${WHY[state.which === 'before' ? 'sculpt' : state.which]}: `, el('b', { text: `${nf.format(r.triangles_total)} triángulos` })));
-  bar.append(el('span', {}, 'Medidas: ', el('b', { text: `${r.size_mm.map((v) => v.toFixed(1)).join(' × ')} mm` })));
+  if (!r) { bar.append(el('span', { text: t('Sin esculpir todavía.') })); return; }
+  bar.append(el('span', {}, t(WHY[state.which === 'before' ? 'sculpt' : state.which]) + ': ',
+    el('b', { text: triangleCount(r.triangles_total) })), measurements(r.size_mm, 'mm'));
   if (r.edge_mm) bar.append(el('span', { class: r.edge_mm > r.edge_asked_mm * 1.05 ? 'warn' : '' },
-    `Detalle: ${r.edge_mm} mm${r.edge_mm > r.edge_asked_mm * 1.05 ? ` (pedías ${r.edge_asked_mm}; sube el presupuesto de triángulos)` : ''}`));
-  bar.append(el('span', { class: r.open_edges ? 'warn' : 'ok', text: r.open_edges ? `${nf.format(r.open_edges)} bordes abiertos (ciérralo con «Cerrar malla» si tu laminador se queja)` : 'Malla cerrada' }));
-  if (r.cavities_filled) bar.append(el('span', { text: r.cavities_filled === 1 ? 'Una cavidad rellenada' : `${nf.format(r.cavities_filled)} cavidades rellenadas` }));
+    t('Detalle: ${n} mm', { n: nf.format(r.edge_mm) }) + (r.edge_mm > r.edge_asked_mm * 1.05
+      ? t(' (solicitado: ${n} mm)', { n: nf.format(r.edge_asked_mm) }) : '')));
+  bar.append(el('span', { class: r.open_edges ? 'warn' : 'ok', text: r.open_edges
+    ? t('${n} bordes abiertos', { n: nf.format(r.open_edges) }) : t('Malla cerrada') }));
+  if (r.cavities_filled) bar.append(el('span', { text: t(r.cavities_filled === 1
+    ? 'Una cavidad rellenada' : '${n} cavidades rellenadas', { n: nf.format(r.cavities_filled) }) }));
   bar.append(el('span', { text: `${human(r.file_bytes)} · ${r.seconds} s` }));
 }
 
@@ -487,18 +495,19 @@ async function drawPieces() {
   let plan;
   try { plan = await call('remodel_plan', { project_id: p.id }); } catch (err) { list.replaceChildren(el('div', { class: 'hint', text: err.message || 'No se pudo despiezar.' })); return; }
   if (!state.project || state.project.id !== p.id) return;
-  $('piece-count').textContent = `${plan.pieces} piezas, ${plan.types.length} tipos`;
+  $('piece-count').textContent = t('${pieces} piezas, ${types} tipos', { pieces: plan.pieces, types: plan.types.length });
   list.replaceChildren();
   const save = async (type, change) => { try { await call('remodel_set', { project_id: p.id, types: { [type]: change } }); drawPieces(); } catch (err) { fail(err); } };
-  for (const t of plan.types) {
-    const kind = el('select', { class: 'input', 'aria-label': `Qué es la pieza ${t.type}`, onchange: (ev) => save(t.type, { kind: ev.target.value }) },
-      KINDS.filter(([v]) => t.allowed.includes(v)).map(([v, txt]) => el('option', { value: v, text: txt, selected: v === t.kind })));
-    const params = el('div', { class: 'pparams' }, (PARAMS[t.kind] || []).map(([key, label, dflt]) => el('label', {}, label,
-      el('input', { class: 'input', type: 'number', step: 'any', value: t.params[key] ?? dflt, onchange: (ev) => save(t.type, { params: { [key]: +ev.target.value } }) }))));
-    const mats = Object.keys(t.materials).slice(0, 3).join(', ');
+  for (const part of plan.types) {
+    const type = t('Tipo ${n}', { n: part.type });
+    const kind = el('select', { class: 'input', 'aria-label': type, onchange: (ev) => save(part.type, { kind: ev.target.value }) },
+      KINDS.filter(([v]) => part.allowed.includes(v)).map(([v, txt]) => el('option', { value: v, text: t(txt), selected: v === part.kind })));
+    const params = el('div', { class: 'pparams' }, (PARAMS[part.kind] || []).map(([key, label, dflt]) => el('label', {}, t(label),
+      el('input', { class: 'input', type: 'number', step: 'any', value: part.params[key] ?? dflt, onchange: (ev) => save(part.type, { params: { [key]: +ev.target.value } }) }))));
+    const mats = Object.keys(part.materials).slice(0, 3).map((name) => name === 'sin material' ? t(name) : name).join(', ');
     list.append(el('div', { class: 'piece' },
-      el('div', { class: 'phead' }, el('b', { text: `Tipo ${t.type}` }), el('span', { text: `× ${t.count}` }), kind),
-      el('div', { class: 'pmeta', text: `${t.size_mm.map((v) => v.toFixed(1)).join(' × ')} mm · ${t.triangles} triángulos · ${mats}${t.what ? ` · ${t.what}` : ''}` }),
+      el('div', { class: 'phead' }, el('b', { text: type }), el('span', { text: `× ${part.count}` }), kind),
+      el('div', { class: 'pmeta', text: `${part.size_mm.map((v) => nf.format(v)).join(' × ')} mm · ${t('${n} triángulos', { n: part.triangles })} · ${mats}${part.what ? ` · ${part.what}` : ''}` }),
       params));
   }
 }
@@ -555,26 +564,26 @@ function drawMaterials() {
   list.replaceChildren();
   for (const [name, m] of mats) {
     const recipe = el('select', { class: 'input', 'aria-label': `Receta de ${name}`, onchange: (ev) => saveMaterial(name, { recipe: ev.target.value }) },
-      RECIPES.map(([v, t]) => el('option', { value: v, text: t, selected: v === m.recipe })));
+      RECIPES.map(([v, label]) => el('option', { value: v, text: t(label), selected: v === m.recipe })));
     const depth = el('input', { class: 'input', type: 'number', min: '0', max: '20', step: '0.1', value: m.depth_mm, title: 'Profundidad del relieve (mm)',
       'aria-label': `Profundidad de ${name}`, onchange: (ev) => saveMaterial(name, { depth_mm: +ev.target.value }) });
     const cut = m.transparent > 0.01 && m.transparent < 0.99 ? el('label', { class: 'check', title: 'Quitar lo que la textura deja transparente (vallas, hojas, barandillas) y dar grosor al resto' },
       el('input', { type: 'checkbox', checked: !!m.cutout, onchange: (ev) => saveMaterial(name, { cutout: ev.target.checked }) }), el('span', { text: 'Recortar por transparencia' })) : null;
     const e = m.enrich || null;
     const ePat = el('select', { class: 'input', title: 'Detalle esculpido que la textura no trae', 'aria-label': `Detalle añadido de ${name}` },
-      PATTERNS.map(([v, t]) => el('option', { value: v, text: t, selected: v === (e ? e.pattern : '') })));
+      PATTERNS.map(([v, label]) => el('option', { value: v, text: t(label), selected: v === (e ? e.pattern : '') })));
     const eSize = el('input', { class: 'input', type: 'number', min: '0.3', max: '60', step: '0.5', value: e ? e.size_mm : 2, title: 'Tamaño de cada piedra, hilada o tabla (mm)', disabled: !e });
     const eDepth = el('input', { class: 'input', type: 'number', min: '0', max: '10', step: '0.1', value: e ? e.depth_mm : 0.3, title: 'Profundidad del detalle (mm)', disabled: !e });
     const saveEnrich = () => saveMaterial(name, ePat.value ? { enrich: { pattern: ePat.value, size_mm: +eSize.value || 2, depth_mm: +eDepth.value || 0.3 } } : { no_enrich: true });
     for (const n of [ePat, eSize, eDepth]) n.addEventListener('change', saveEnrich);
-    const tex = m.texture[0] ? `${m.texture[0]}×${m.texture[1]}` : 'sin textura';
+    const tex = m.texture[0] ? `${m.texture[0]}×${m.texture[1]}` : t('sin textura');
     list.append(el('div', { class: `mat${m.recipe === 'drop' ? ' dropped' : ''}` },
       el('button', { class: 'pic', title: 'Ver textura, normales y mapa de alturas', onclick: () => openMaterial(name) },
         el('img', { class: 'thumb', src: `/api/projects/${p.id}/materials/thumb?name=${encodeURIComponent(name)}`, alt: '', loading: 'lazy' })),
       el('div', {},
-        el('div', { class: 'mname', text: name, title: name }),
+        el('div', { class: 'mname', text: name === 'sin material' ? t(name) : name, title: name }),
         m.what ? el('div', { class: 'mwhat', text: m.what, title: m.what }) : null,
-        el('div', { class: 'mmeta', text: `${(m.share * 100).toFixed(1)} % · ${tex}${m.normal_map ? ' · normales' : ''}${m.why ? ` · ${m.why}` : ''}` }),
+        el('div', { class: 'mmeta', text: `${nf.format(m.share * 100)} % · ${tex}${m.normal_map ? ' · ' + t('Mapa de normales') : ''}${m.why ? ` · ${t(m.why)}` : ''}` }),
         el('div', { class: 'mctl' }, recipe, depth), el('div', { class: 'menr' }, ePat, eSize, eDepth), cut)));
   }
 }
@@ -596,15 +605,16 @@ async function saveMaterial(name, change) {
 async function openMaterial(name, fromAddress = false) {
   const p = state.project, m = p.materials[name];
   let recipe = m.recipe;
-  const img = el('img', { class: 'sheet', alt: 'Textura, mapa de normales y mapa de alturas' });
+  const img = el('img', { class: 'sheet', alt: t('Textura, mapa de normales y mapa de alturas') });
   const src = () => { img.src = `/api/projects/${p.id}/materials/sheet?name=${encodeURIComponent(name)}&recipe=${recipe}&t=${Date.now()}`; };
-  const bar = el('div', { class: 'recipes' }, RECIPES.filter(([v]) => v !== 'drop').map(([v, t]) =>
-    el('button', { class: 'btn small', type: 'button', onclick: () => { recipe = v; src(); } }, t)));
+  const bar = el('div', { class: 'recipes' }, RECIPES.filter(([v]) => v !== 'drop').map(([v, label]) =>
+    el('button', { class: 'btn small', type: 'button', onclick: () => { recipe = v; src(); } }, t(label))));
   src();
   const address = p.addresses?.materials[name];
   const copy = address && el('button', { class: 'btn small', type: 'button', onclick: () => copyAddress(address) }, t('Copiar dirección'));
   const r = await modal({ title: name, wide: true, body: [bar, img, copy,
-    el('div', { class: 'legend' }, el('span', { text: 'Textura' }), el('span', { text: 'Mapa de normales' }), el('span', { text: 'Alturas (claro = sale, oscuro = se talla)' }))],
+    el('div', { class: 'legend' }, el('span', { text: t('Textura') }), el('span', { text: t('Mapa de normales') }),
+      el('span', { text: t('Alturas (claro = sale, oscuro = se talla)') }))],
     buttons: [{ label: 'Cerrar', value: null }, { label: 'Usar la receta que se ve', value: 'use', kind: 'primary' }],
     onOpen: (dialog) => { if (fromAddress) arrive(dialog, name); } });
   if (r && state.project?.id === p.id) saveMaterial(name, { recipe });
