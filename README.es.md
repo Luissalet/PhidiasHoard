@@ -99,7 +99,7 @@ milímetros.
 
 ## Conexión con Faustus y Hoard Hub
 
-**Direcciones de familia.** `faustus-plugin.json` declara `x-family.open`, de modo que la paleta y la búsqueda del Hub abren el elemento exacto: `hoard://phidias/project/<id>` (y `hoard://phidias/export/<id>` para lo exportado) abre el proyecto en `/#/project/<id>`; la página conserva esa dirección mientras está abierto. Con él abierto aparece **Relacionado en la familia**: lo que guardan las demás Hoards sobre él (enlaces guardados, diseños, publicaciones). El servidor arma la consulta solo con el nombre guardado (más la colección cuando la hay), siempre en la esfera personal, envíe lo que envíe la página; un elemento desconocido no pregunta nada.
+**Direcciones de familia.** Los proyectos, orígenes de biblioteca, materiales y resultados tienen direcciones estables declaradas en `faustus-plugin.json`. Se pueden copiar desde la cabecera del proyecto, la barra del resultado o la ficha de material. Un enlace de familia abre y resalta el destino exacto y permite volver a la lista si el elemento ya no existe. **Relacionado en la familia** usa el nombre guardado del proyecto para consultar la memoria central. Los enlaces del registro de dirección del modelo se abren mediante el componente común.
 
 El plugin declara relevos de producción de escenarios remodelados y mallas cerradas de figuras. Las comprobaciones
 cubren vistas, orientación, dimensiones y apoyos de impresión. El botón **Faustus** abre el panel compartido del copiloto. Usa

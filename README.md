@@ -92,7 +92,7 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 
 ## Connection with Faustus and Hoard Hub
 
-**Family addresses.** `faustus-plugin.json` declares `x-family.open`, so the Hub's palette and search open the exact item: `hoard://phidias/project/<id>` (and `hoard://phidias/export/<id>` for what it exported) opens the project at `/#/project/<id>`; the page keeps that address while it is open. The open project shows **Relacionado en la familia**: what the other Hoards hold about it (saved links, designs, posts). The server builds the question from the stored name only (plus the collection where there is one), always in the personal sphere, whatever the page sends; an unknown item asks nothing.
+**Family addresses.** Projects, library sources, materials and results have stable addresses in `faustus-plugin.json`. Copy the address from the project heading, result bar or material preview. A family link opens and highlights the exact item, with a way back to the list if it is missing. **Related across the family** uses the stored project name to look for related items in central memory. The model direction log also opens family links through the shared opener.
 
 The plugin declares production handoffs for remodelled scenery and closed figure meshes. The checks cover views,
 orientation, dimensions and print contacts. The **Faustus** button opens the shared copilot panel. Set

@@ -17,7 +17,11 @@
       <img src="/icon-192.png" alt="" class="brand-icon">
       <span class="brand-name">Phidias's Hoard</span>
     </div>
-    <div class="project-title" id="project-title"></div>
+    <div class="project-heading" id="project-heading" hidden>
+      <h1 class="project-title" id="project-title"></h1>
+      <button class="btn small" id="copy-project-address" type="button">Copiar dirección</button>
+      <button class="btn small" id="jump-related" aria-controls="related-card" type="button">Relacionado</button>
+    </div>
     <div class="job" id="job" hidden>
       <span class="job-stage" id="job-stage"></span>
       <span class="job-bar"><span id="job-fill"></span></span>
@@ -29,23 +33,24 @@
 
   <main class="layout">
     <aside class="side left">
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="library" role="tab">Biblioteca</button>
-        <button class="tab" data-tab="projects" role="tab">Proyectos</button>
+      <div class="tabs" role="tablist" aria-label="Modelos y proyectos">
+        <button class="tab active" id="tab-library" data-tab="library" role="tab" aria-controls="pane-library" aria-selected="true">Biblioteca</button>
+        <button class="tab" id="tab-projects" data-tab="projects" role="tab" aria-controls="pane-projects" aria-selected="false" tabindex="-1">Proyectos</button>
       </div>
-      <div class="pane" id="pane-library">
+      <div class="pane" id="pane-library" role="tabpanel" aria-labelledby="tab-library">
         <div class="row">
           <input type="search" id="lib-search" class="input" placeholder="Buscar un escenario" aria-label="Buscar en la biblioteca">
           <button class="btn small" id="lib-refresh" title="Volver a leer las carpetas">Releer</button>
         </div>
         <div id="lib-list" class="list"></div>
       </div>
-      <div class="pane" id="pane-projects" hidden>
+      <div class="pane" id="pane-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
         <div id="project-list" class="list"></div>
       </div>
     </aside>
 
-    <section class="center">
+    <section class="center" aria-label="Estudio">
+      <div class="studio" id="studio" tabindex="-1">
       <div class="viewbar">
         <div class="seg" id="view-seg" role="group" aria-label="Qué se ve">
           <button data-which="before" class="active">Original</button>
@@ -67,14 +72,25 @@
         <button class="btn" id="btn-download-obj" hidden>Descargar OBJ</button>
         <button class="btn" id="btn-export" disabled title="Guardar el STL en una carpeta Phidias junto al modelo de origen">Guardar junto al modelo</button>
       </div>
-      <div class="viewport" id="viewport">
+      <div class="viewport" id="viewport" tabindex="-1">
         <div class="empty" id="empty">
-          <h1>Elige un escenario de la biblioteca</h1>
+          <h2>Elige un escenario de la biblioteca</h2>
           <p>Phidias lee el modelo del juego con sus texturas, esculpe en la malla el relieve que solo estaba dibujado (grietas, juntas, escalones, estrías de columnas, tejas) y lo deja listo para imprimir.</p>
+        </div>
+        <div class="address-notice" id="address-notice" tabindex="-1" hidden>
+          <h2 id="address-message"></h2>
+          <button class="btn" id="address-action" type="button"></button>
         </div>
         <div class="loading" id="loading" hidden>Cargando la malla…</div>
       </div>
-      <div class="resultbar" id="resultbar"></div>
+      <div class="resultbar">
+        <div class="result-details" id="resultbar"></div>
+        <button class="btn small" id="copy-result-address" type="button" hidden>Copiar dirección del resultado</button>
+      </div>
+      </div>
+      <section id="related-card" tabindex="-1" hidden>
+        <hoard-related id="related" limit="6"></hoard-related>
+      </section>
     </section>
 
     <aside class="side right" id="right" hidden>
@@ -98,7 +114,7 @@
         </div>
         <label class="check"><input type="checkbox" id="close-fill-interior" checked><span>Rellenar cavidades al cerrar</span></label>
       </section>
-      <section class="card" id="print-card" hidden>
+      <section class="card" id="print-card" tabindex="-1" hidden>
         <h2>Archivos de impresión</h2>
         <div class="row">
           <a class="btn small" id="download-color-3mf">3MF con materiales</a>
@@ -133,11 +149,9 @@
         </div>
         <div id="mat-list" class="mats"></div>
       </section>
-      <section id="related-card">
-        <hoard-related id="related" lang="es" limit="6"></hoard-related>
-      </section>
     </aside>
   </main>
+  <div id="arrival-status" class="sr-only" role="status" aria-atomic="true"></div>
   <div id="toasts" class="toasts"></div>
   <script type="module" src="/api/family/related.js"></script>
   <script type="module" src="/app.js"></script>

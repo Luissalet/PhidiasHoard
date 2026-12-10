@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .config import DEFAULT_SETTINGS
 from .engine.preview import VIEWS
+from .family_related import export_uri, project_addresses, project_uri, source_id, source_uri
 from .hoard_link.agentkit import Empty, Tool, ann
 from .hoard_link.agentkit import call_tool as _call_tool
 from .hoard_link.agentkit import tool_catalog as _catalog
@@ -50,6 +51,7 @@ class CloseArgs(ProjectId):
 
 class ScanArgs(BaseModel):
     refresh: bool = Field(False, description="Walk the folders again instead of using the last listing.")
+    entry_id: str = Field("", pattern=r"^(?:[0-9a-f]{24})?$", description="Find a source by its family address ID.")
     query: str = Field("", max_length=120, description="Only entries whose name, group or path contains this text.")
     group: str = Field("", max_length=200, description="Only entries of this group (the top folder inside a library folder).")
     limit: int = Field(80, ge=1, le=400)
@@ -215,14 +217,28 @@ def _scan(svc: Services, a: ScanArgs) -> dict[str, Any]:
         entries = [e for e in entries if q in e["name"].lower() or q in e["group"].lower() or q in (e["path"] + "|" + e["inner"]).lower()]
     if a.group:
         entries = [e for e in entries if e["group"].lower() == a.group.lower()]
-    page = entries[a.offset: a.offset + a.limit]
+    if a.entry_id:
+        entries = [e for e in entries if source_id(e["path"], e["inner"]) == a.entry_id]
+    page = []
+    for entry in entries[a.offset: a.offset + a.limit]:
+        ident = source_id(entry["path"], entry["inner"])
+        page.append({**entry, "id": ident, "uri": source_uri(ident)})
     return {"dirs": lib["dirs"], "missing": lib["missing"], "groups": groups, "count": len(entries), "offset": a.offset, "entries": page}
 
 
+def _addressed_project(p: dict[str, Any]) -> dict[str, Any]:
+    return {**p, "addresses": project_addresses(p)}
+
+
 def _summary(p: dict[str, Any]) -> dict[str, Any]:
-    return {"id": p["id"], "name": p["name"], "source": p["source"].get("path"), "triangles": p["source"].get("triangles"),
+    return {"id": p["id"], "uri": project_uri(p["id"]), "name": p["name"], "source": p["source"].get("path"), "triangles": p["source"].get("triangles"),
             "materials": len(p.get("materials", {})), "size_mm": p.get("settings", {}).get("size_mm"),
             "results": {k: {"triangles": v.get("triangles_total"), "open_edges": v.get("open_edges")} for k, v in p.get("results", {}).items()}}
+
+
+def _export(svc: Services, a: ExportArgs) -> dict[str, Any]:
+    report = svc.export_result(a.project_id, a.result or "", a.folder, a.format)
+    return {**report, "uri": export_uri(a.project_id, report["result"])}
 
 
 def _set(svc: Services, a: SetArgs) -> dict[str, Any]:
@@ -262,7 +278,7 @@ TOOLS: list[Tool] = [
          lambda s, a: {"projects": [_summary(p) for p in s.store.list()]}),
     Tool("project_create", _d("Open a game model as a project: reads its geometry and materials and guesses a recipe for each material.",
                               "A ZIP is unpacked inside the project. FBX and .blend are converted locally to GLB with Blender; the source stays unchanged.", "nuevo proyecto, importar modelo"),
-         CreateArgs, ann(draft_safe=True), lambda s, a: s.create_project(a.source, a.inner, a.name), timeout_s=300),
+         CreateArgs, ann(draft_safe=True), lambda s, a: _addressed_project(s.create_project(a.source, a.inner, a.name)), timeout_s=300),
     Tool("print_import", "Import a static pose by piece ID or path. Importa una pose estática por ID de pieza o ruta.\n"
          "Supply its hash and print size. Indica su huella y tamaño. Undo / Deshacer: print_import_undo.",
          PrintImportArgs, ann(draft_safe=True), lambda s, a: s.create_project(
@@ -272,7 +288,7 @@ TOOLS: list[Tool] = [
     Tool("print_check", "Measure edge incidence in the exported 3MF. Comprueba las aristas del 3MF exportado.",
          PrintCheckArgs, ann(read_only=True), lambda s, a: s.check_print(a.path), timeout_s=120),
     Tool("project_get", _d("A project: source, print settings, every material with its recipe and what its texture holds, and the results."),
-         ProjectId, ann(read_only=True), lambda s, a: s.project(a.project_id)),
+         ProjectId, ann(read_only=True), lambda s, a: _addressed_project(s.project(a.project_id))),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",
@@ -316,7 +332,7 @@ TOOLS: list[Tool] = [
          LookArgs, ann(read_only=True), _look, timeout_s=180, capped=False),
     Tool("result_export", _d("Write the STL (millimetres, base at z = 0) to a folder; by default a Phidias folder next to the source model.",
                              synonyms="exportar, STL, 3MF, guardar"), ExportArgs, ann(draft_safe=True),
-         lambda s, a: s.export_result(a.project_id, a.result or "", a.folder, a.format),
+         _export,
          timeout_s=300),
     Tool("project_delete", _d("Delete a project and its results (the source model is not touched)."), ProjectId, ann(destructive=True),
          lambda s, a: s.delete_project(a.project_id)),

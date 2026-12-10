@@ -8,7 +8,6 @@ export function el(tag, attrs = {}, ...children) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') node.className = v;
     else if (k === 'text') node.textContent = v;
-    else if (k === 'html') node.innerHTML = v;
     else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
     else if (k === 'dataset') Object.assign(node.dataset, v);
     else if (v === true) node.setAttribute(k, '');
@@ -81,7 +80,7 @@ export function modal({ title, body, buttons = [{ label: 'Cerrar', value: null }
       actions.append(el('button', { class: `btn ${b.kind || ''}`, value: b.value === null ? '__null' : String(b.value), type: 'submit' }, b.label));
     }
     form.append(actions);
-    const dlg = el('dialog', { class: `dialog${wide ? ' wide' : ''}` }, form);
+    const dlg = el('dialog', { class: `dialog${wide ? ' wide' : ''}`, 'aria-label': title, tabindex: '-1' }, form);
     document.body.append(dlg);
     let result = null;
     form.addEventListener('submit', (ev) => {

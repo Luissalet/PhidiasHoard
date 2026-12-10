@@ -25,7 +25,10 @@
   "x-family": {
     "open": [
       {"uri": "hoard://phidias/project/{id}", "path": "/#/project/{id}"},
-      {"uri": "hoard://phidias/export/{id}", "path": "/#/project/{id}"}
+      {"uri": "hoard://phidias/export/{id}", "path": "/#/project/{id}"},
+      {"uri": "hoard://phidias/export/{id}/{result}", "path": "/#/project/{id}/result/{result}"},
+      {"uri": "hoard://phidias/material/{id}/{material}", "path": "/#/project/{id}/material/{material}"},
+      {"uri": "hoard://phidias/source/{id}", "path": "/#/source/{id}"}
     ],
     "isolated_instance": {
       "data_env": "PHIDIAS_DATA_DIR",

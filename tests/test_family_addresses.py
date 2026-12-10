@@ -23,6 +23,9 @@ STATIC = ROOT / "phidias_hoard" / "static"
 CASES = [
     ("hoard://phidias/project/ab12cd34ef", None, "/#/project/ab12cd34ef"),
     ("hoard://phidias/export/ab12cd34ef", None, "/#/project/ab12cd34ef"),
+    ("hoard://phidias/export/ab12cd34ef/closed", None, "/#/project/ab12cd34ef/result/closed"),
+    ("hoard://phidias/material/ab12cd34ef/abc123", None, "/#/project/ab12cd34ef/material/abc123"),
+    ("hoard://phidias/source/ab12cd34ef", None, "/#/source/ab12cd34ef"),
     ("hoard://phidias/project/ab12cd34ef#anything", None, "/#/project/ab12cd34ef"),
 ]
 NOT_LINKED = ["hoard://phidias/material/p1", "hoard://phidias/project/a/b"]
@@ -85,7 +88,7 @@ def memory(monkeypatch):
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 2
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 5
     assert declared[0] == {"uri": family_related.URI_PREFIX + "{id}", "path": family_related.OPEN_PATH}
 
 
@@ -105,18 +108,19 @@ def _project(client):
 
 
 def test_the_route_exists_in_the_interface(client):
-    app = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "/^#\\/project\\/([A-Za-z0-9]+)$/.exec(location.hash)" in app           # the address is read...
-    assert "const wanted = routeProject();" in app and "addEventListener('hashchange'" in app   # ...at start and on change
-    assert "setRoute(p ? p.id : null); drawRelated(p);" in app                     # ...and written when a project opens
     page = client.get("/")
     assert page.status_code == 200 and '<hoard-related id="related"' in page.text
     assert '<script type="module" src="/api/family/related.js"></script>' in page.text
     script = client.get("/api/family/related.js")
     assert script.status_code == 200 and "customElements.define" in script.text
     project, _ = _project(client)
+    assert client.get("/api/family/uri-links.js").status_code == 200
     assert project["id"].isalnum()                                                  # what the route's pattern accepts
-    assert call(client, "project_get", project_id=project["id"])["name"] == project["name"]
+    loaded = call(client, "project_get", project_id=project["id"])
+    assert loaded["name"] == project["name"]
+    assert loaded["addresses"] == project["addresses"]
+    assert loaded["addresses"]["project"] == family_related.project_uri(project["id"])
+    assert set(loaded["addresses"]["materials"]) == set(loaded["materials"])
 
 
 def test_related_asks_the_project_name_in_the_personal_scope(client, memory):
@@ -137,3 +141,35 @@ def test_an_unknown_project_asks_nothing(client, memory):
         body = client.get("/api/family/related", params={"uri": uri, "title": "A page title", "text": "page text"}).json()
         assert body["reason"] == "no_query" and body["items"] == []
     assert memory == []
+
+def test_source_address_is_opaque_and_resolves_in_the_library(client):
+    _, entry = _project(client)
+    result = call(client, "library_scan", entry_id=entry["id"])
+    [found] = result["entries"]
+    assert found["uri"] == "hoard://phidias/source/" + entry["id"]
+    assert found["path"] == entry["path"]
+    assert call(client, "library_scan", entry_id="0" * 24)["entries"] == []
+
+
+@pytest.mark.parametrize("flag", ["private", "archived"])
+def test_related_declines_private_and_archived_projects(client, memory, flag):
+    project, _ = _project(client)
+    client.app.state.services.store.update(project["id"], **{flag: True})
+    response = client.get("/api/family/related", params={"uri": project["addresses"]["project"]}).json()
+    assert response["reason"] == "declined" and response["detail"] == "private"
+    assert memory == []
+
+
+def test_recall_failures_are_distinguishable_from_empty(client, monkeypatch):
+    project, _ = _project(client)
+    params = {"uri": project["addresses"]["project"]}
+    for kind, reason in [("app_down", "memory_unavailable"), ("tool_error", "memory_error")]:
+        fam_related.forget()
+        monkeypatch.setattr(fam_related._know, "recall", lambda *args, **kwargs: {"ok": False, "kind": kind})
+        answer = client.get("/api/family/related", params=params).json()
+        assert answer["ok"] is False and answer["reason"] == reason
+    fam_related.forget()
+    monkeypatch.setattr(fam_related._know, "recall", lambda *args, **kwargs: {"ok": True, "result": {"hits": []}})
+    answer = client.get("/api/family/related", params=params).json()
+    assert answer["ok"] is True and answer["items"] == []
+    fam_related.forget()
