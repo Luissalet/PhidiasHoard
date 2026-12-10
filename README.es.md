@@ -106,6 +106,8 @@ milímetros.
 
 **Direcciones de familia.** Los proyectos, orígenes de biblioteca, materiales y resultados tienen direcciones estables declaradas en `faustus-plugin.json`. Se pueden copiar desde la cabecera del proyecto, la barra del resultado o la ficha de material. Un enlace de familia abre y resalta el destino exacto y permite volver a la lista si el elemento ya no existe. **Relacionado en la familia** usa el nombre guardado del proyecto para consultar la memoria central. Los enlaces del registro de dirección del modelo se abren mediante el componente común.
 
+El bloque `x-knowledge` del manifiesto dice a la memoria central de la familia qué sabe esta app: los tipos que escribe (`project`, `export`); los eventos que emite (`phidias.export.completed`). Ver docs/KNOWLEDGE.md del Hub.
+
 Usa **Publicar en la memoria central** para compartir el nombre del proyecto y los enlaces a sus resultados disponibles. El estudio indica qué entradas se han publicado y cuáles están pendientes de enviar.
 
 Usa **Importar de la familia** para abrir un OBJ o GLB desde una dirección de archivo de la familia. Indica la unidad, el eje vertical y la orientación de los ejes. El nuevo proyecto editable conserva la escala, la orientación y el enlace al archivo de origen.

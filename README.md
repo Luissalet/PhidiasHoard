@@ -99,6 +99,8 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 
 **Family addresses.** Projects, library sources, materials and results have stable addresses in `faustus-plugin.json`. Copy the address from the project heading, result bar or material preview. A family link opens and highlights the exact item, with a way back to the list if it is missing. **Related across the family** uses the stored project name to look for related items in central memory. The model direction log also opens family links through the shared opener.
 
+The manifest's `x-knowledge` block tells the family's central memory what this app knows: the kinds it writes (`project`, `export`); the events it emits (`phidias.export.completed`). See the Hub's docs/KNOWLEDGE.md.
+
 Use **Publish to central memory** to share the project title and links to its available results. The studio reports which entries were published and which are queued.
 
 Use **Import from the family** to open an OBJ or GLB from a family file address. Select the model's unit, up axis and handedness to keep its physical size and orientation in the studio. The resulting editable project keeps a link to the source file.
