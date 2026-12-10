@@ -5,6 +5,8 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
 
 ## Can
 
+- Crear una variante con `project_variant` a partir de `project_id` y un nombre opcional. Conserva el modelo, la escala, las recetas y las decisiones por pieza. Devuelve un nuevo proyecto con `variant_of` y direcciones de familia.
+
 - Skills shelf (`hoard_link/skills.py`, wired in `api/agent.py`): the `skills` block of `faustus-plugin.json` names the
   library skills this app wants (slugs `game-scenery-remodel`, `blender-asset-production`, `web-3d-asset-pipeline`,
   `verification-loop`, `studio-phidias-scenery` and `studio-figure-print-and-slice`, up to six). They are copied

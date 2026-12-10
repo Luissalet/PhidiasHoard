@@ -44,6 +44,10 @@ class ProjectId(BaseModel):
     project_id: str = Field(..., min_length=1, max_length=64)
 
 
+class VariantArgs(ProjectId):
+    name: str = Field("", description="Name for the new variant. Defaults to the source name with a variant suffix.")
+
+
 class CloseArgs(ProjectId):
     fill_interior: bool = Field(True, description="Fill sealed cavities remaining after remeshing.")
     bridge_gap_mm: float = Field(0, ge=0, le=20, description="Bridge nearby shells up to this gap in mm (0 keeps separate shells). / Une cuerpos cercanos hasta esta separación en mm (0 los deja separados).")
@@ -289,6 +293,9 @@ TOOLS: list[Tool] = [
          PrintCheckArgs, ann(read_only=True), lambda s, a: s.check_print(a.path), timeout_s=120),
     Tool("project_get", _d("A project: source, print settings, every material with its recipe and what its texture holds, and the results."),
          ProjectId, ann(read_only=True), lambda s, a: _addressed_project(s.project(a.project_id))),
+    Tool("project_variant", _d("Fork a project with its model, print settings, material recipes and piece choices. The new project starts with fresh results.",
+                               synonyms="crear variante de proyecto"),
+         VariantArgs, ann(draft_safe=True), lambda s, a: _addressed_project(s.create_variant(a.project_id, a.name)), timeout_s=120),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",

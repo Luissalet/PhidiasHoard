@@ -31,6 +31,7 @@ from .remodel import pieces as remodel_pieces
 from .engine import sculpt as sculpting
 from .errors import PhidiasError
 from .hoard_link._hubclient import NoRedirect, hub_url
+from .hoard_link.atomic import write_json_atomic
 from .hoard_link.tokens import read_or_create_token
 from .store import Store
 
@@ -348,6 +349,51 @@ class Services:
             project["job"] = next((self._job_public(j) for j in reversed(self.jobs.values())
                                    if j["project_id"] == pid and j["state"] in ("queued", "running")), None)
         return project
+
+    def create_variant(self, pid: str, name: str = "") -> dict[str, Any]:
+        original = self.store.get(pid)
+        original_dir = self.store.dir(pid)
+        if not self._model_path(original).is_file():
+            raise PhidiasError("not_found", "El modelo de origen ya no está disponible. / The source model is no longer available.")
+
+        variant_id = self.store.new_id()
+        variant_dir = self.store.dir(variant_id)
+        now = time.time()
+        source = original["source"]
+        if source.get("print_handoff") and Path(source["path"]) == original_dir / "posed.glb":
+            source["path"] = str(variant_dir / "posed.glb")
+        variant = {
+            "id": variant_id,
+            "name": (name.strip() or f"{original['name'][:108]} (variante)")[:120],
+            "created": now,
+            "updated": now,
+            "variant_of": pid,
+            "source": source,
+            "settings": original["settings"],
+            "materials": original["materials"],
+            "results": {},
+        }
+        if choices := (original.get("remodel") or {}).get("types"):
+            variant["remodel"] = {"types": choices}
+
+        # Stage beside the project store so the new project appears only when all its inputs are ready.
+        with tempfile.TemporaryDirectory(dir=self.config.projects_dir.parent, prefix=".variant-") as work:
+            staged = Path(work) / variant_id
+            staged.mkdir()
+            if source.get("inner"):
+                shutil.copytree(original_dir / "src", staged / "src")
+            if source.get("print_handoff"):
+                shutil.copyfile(original_dir / "posed.glb", staged / "posed.glb")
+            if source.get("converted"):
+                shutil.copyfile(original_dir / "source.glb", staged / "source.glb")
+            for filename in ("before.bin", "before.png"):
+                artifact = original_dir / filename
+                if artifact.is_file():
+                    shutil.copyfile(artifact, staged / filename)
+            write_json_atomic(staged / "project.json", variant)
+            staged.rename(variant_dir)
+
+        return self.project(variant_id)
 
     def update_project(self, pid: str, name: Optional[str] = None, settings: Optional[dict[str, Any]] = None,
                        materials: Optional[dict[str, dict[str, Any]]] = None) -> dict[str, Any]:

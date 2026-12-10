@@ -13,6 +13,8 @@ milímetros.
 
 ## Qué hace
 
+- **Variantes de proyecto.** Crea una variante desde la cabecera del proyecto abierto para probar otras recetas, decisiones por pieza o ajustes de impresión. El estudio abre la variante con sus propios resultados y un enlace al proyecto de origen.
+
 - **Remodelado** (la forma principal de trabajar): el modelo del juego se despieza y cada pieza se construye de nuevo
   con operaciones de modelado de Blender, dando prioridad a los quads y usando el original como referencia de medidas y
   posiciones. Los tejados a cuatro aguas llevan tejas de medio punto, limatesas, faldón cóncavo y aleros levantados.

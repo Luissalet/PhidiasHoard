@@ -323,6 +323,8 @@ function setProject(p, keepView = false, route = null) {
   $('empty').hidden = !!p;
   $('project-heading').hidden = !p;
   $('project-title').textContent = p ? p.name : '';
+  $('variant-origin').hidden = !p?.variant_of;
+  if (p?.variant_of) $('variant-origin').href = `#/project/${p.variant_of}`;
   if (!p) {
     meshRequest?.abort();
     $('loading').hidden = true;
@@ -738,6 +740,26 @@ for (const tab of tabs) {
   });
 }
 $('copy-project-address').addEventListener('click', () => copyAddress(state.project?.addresses?.project));
+$('create-variant').addEventListener('click', async (event) => {
+  const project = state.project;
+  if (!project) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = t('Creando variante…');
+  try {
+    await flushSettings();
+    const variant = await call('project_variant', {
+      project_id: project.id, name: t('${name} (variante)', { name: project.name.slice(0, 108) }),
+    });
+    if (state.project?.id === project.id) setProject(variant);
+    loadProjects();
+    toast(t('Variante creada'), 'ok');
+  } catch (error) { fail(error); }
+  finally {
+    button.disabled = false;
+    button.textContent = t('Crear variante');
+  }
+});
 $('copy-result-address').addEventListener('click', () => copyAddress(state.project?.addresses?.results[state.which]));
 $('jump-related').addEventListener('click', () => {
   const panel = $('related-card');
