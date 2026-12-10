@@ -323,6 +323,7 @@ function setProject(p, keepView = false, route = null) {
   $('empty').hidden = !!p;
   $('project-heading').hidden = !p;
   $('project-title').textContent = p ? p.name : '';
+  $('inspect-mesh').hidden = !p;
   $('variant-origin').hidden = !p?.variant_of;
   if (p?.variant_of) $('variant-origin').href = `#/project/${p.variant_of}`;
   if (!p) {
@@ -761,6 +762,26 @@ $('create-variant').addEventListener('click', async (event) => {
   }
 });
 $('copy-result-address').addEventListener('click', () => copyAddress(state.project?.addresses?.results[state.which]));
+$('inspect-mesh').addEventListener('click', async () => {
+  const project = state.project;
+  if (!project) return;
+  const result = state.which;
+  const output = el('div', {}, el('p', { role: 'status', text: t('Midiendo la malla…') }));
+  modal({ title: `${t('Inspeccionar malla')} · ${t(WHY[result])}`, body: output });
+  try {
+    const report = await call('mesh_inspect', { project_id: project.id, result });
+    const labels = [['vertices', 'Vértices'], ['triangles', 'Triángulos'], ['boundary_edges', 'Bordes abiertos'],
+      ['nonmanifold_edges', 'Aristas con más de dos caras'], ['winding_conflicts', 'Conflictos de orientación'],
+      ['degenerate_triangles', 'Triángulos degenerados']];
+    output.replaceChildren(el('dl', { class: 'mesh-report' },
+      el('dt', { text: t('Dimensiones X × Y × Z') }),
+      el('dd', { text: report.dimensions_mm.map((n) => nf.format(n)).join(' × ') + ' mm' }),
+      labels.flatMap(([key, label]) => [el('dt', { text: t(label) }), el('dd', { text: nf.format(report[key]) })])),
+    el('p', { text: t('Comprueba también los apoyos y las paredes finas en el laminador.') }));
+  } catch {
+    output.replaceChildren(el('p', { role: 'alert', text: t('No se pudo medir la malla.') }));
+  }
+});
 $('compare-project').addEventListener('click', async () => {
   const project = state.project;
   if (!project) return;

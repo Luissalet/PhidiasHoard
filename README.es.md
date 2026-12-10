@@ -15,6 +15,7 @@ milímetros.
 
 - **Variantes de proyecto.** Crea una variante desde la cabecera del proyecto abierto para probar otras recetas, decisiones por pieza o ajustes de impresión. El estudio abre la variante con sus propios resultados y un enlace al proyecto de origen.
 - **Comparación de mallas.** Usa **Comparar** para ver la malla actual y otra malla, incluida la original, con el mismo encuadre isométrico. El informe muestra las dimensiones X, Y y Z en milímetros y las diferencias de recetas.
+- **Inspección de mallas.** Usa **Inspeccionar malla** antes de exportar para ver las dimensiones, el recuento de vértices y triángulos, los bordes abiertos, las aristas con más de dos caras, los conflictos de orientación y los triángulos degenerados.
 
 - **Remodelado** (la forma principal de trabajar): el modelo del juego se despieza y cada pieza se construye de nuevo
   con operaciones de modelado de Blender, dando prioridad a los quads y usando el original como referencia de medidas y

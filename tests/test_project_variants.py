@@ -51,3 +51,13 @@ def test_compare_measures_both_meshes_at_their_project_scale(client, tmp_path):
     assert compared["material_changes"]
     response = client.get(f"/api/projects/{pid}/compare.png", params={"other_id": other})
     assert response.status_code == 200 and response.content.startswith(b"\x89PNG")
+
+
+def test_mesh_inspection_reports_an_open_original(client, tmp_path):
+    original = call(client, "project_create", source=str(tmp_path / "lib" / "Torre" / "wall.obj"))
+
+    report = call(client, "mesh_inspect", project_id=original["id"], result="before")
+
+    assert max(report["dimensions_mm"]) == 80
+    assert report["triangles"] == 6 and report["vertices"] == 12
+    assert report["boundary_edges"] == 12 and report["nonmanifold_edges"] == 0

@@ -1092,6 +1092,12 @@ class Services:
         pictures = [preview.render(points, faces, size=380, region=region) for points, faces in (first, second)]
         return report, preview.png(preview.side_by_side(pictures, ["", ""]))
 
+    def inspect_mesh(self, pid: str, result: str) -> dict[str, Any]:
+        points, faces = self.mesh(pid, result)
+        used = points[np.unique(faces)]
+        return {"result": result, "dimensions_mm": np.ptp(used, axis=0).round(3).tolist(),
+                "vertices": len(used), **three_mf._mesh_topology(points, faces)}
+
     def _export_remodel(self, project: dict[str, Any], folder: str) -> dict[str, Any]:
         src = self.store.dir(project["id"]) / "remodel"
         if not (src / "remodel.obj").is_file():

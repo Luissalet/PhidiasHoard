@@ -7,6 +7,7 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
 
 - Crear una variante con `project_variant` a partir de `project_id` y un nombre opcional. Conserva el modelo, la escala, las recetas y las decisiones por pieza. Devuelve un nuevo proyecto con `variant_of` y direcciones de familia.
 - Comparar dos mallas con `project_compare`. Elige `result`, `other_result` y, si pertenece a otro proyecto, `other_id`. La respuesta da las dimensiones de ambos lados en milímetros, la diferencia por eje, el recuento de triángulos y los cambios de materiales. Con `image: true` también devuelve una vista con encuadre común.
+- Medir una malla del proyecto con `mesh_inspect` antes de exportar. Devuelve dimensiones, recuentos, bordes abiertos, aristas con más de dos caras, conflictos de orientación y triángulos degenerados. La calidad de los apoyos y las paredes finas se comprueba en el laminador.
 
 - Skills shelf (`hoard_link/skills.py`, wired in `api/agent.py`): the `skills` block of `faustus-plugin.json` names the
   library skills this app wants (slugs `game-scenery-remodel`, `blender-asset-production`, `web-3d-asset-pipeline`,

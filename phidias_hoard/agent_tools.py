@@ -55,6 +55,10 @@ class CompareArgs(ProjectId):
     image: bool = Field(False, description="Include a side-by-side image with one scale and viewpoint.")
 
 
+class InspectArgs(ProjectId):
+    result: Literal["before", "sculpt", "closed", "remodel", "asset"] = "before"
+
+
 class CloseArgs(ProjectId):
     fill_interior: bool = Field(True, description="Fill sealed cavities remaining after remeshing.")
     bridge_gap_mm: float = Field(0, ge=0, le=20, description="Bridge nearby shells up to this gap in mm (0 keeps separate shells). / Une cuerpos cercanos hasta esta separación en mm (0 los deja separados).")
@@ -313,6 +317,9 @@ TOOLS: list[Tool] = [
     Tool("project_compare", _d("Compare two project meshes at a shared scale. Returns X, Y and Z dimensions in millimetres, triangle counts and recipe differences.",
                                 synonyms="comparar variantes, comparar dimensiones"),
          CompareArgs, ann(read_only=True), _compare, timeout_s=120, capped=False),
+    Tool("mesh_inspect", _d("Measure a project mesh before export: dimensions, vertices, triangles, boundary edges, non-manifold edges, winding conflicts and degenerate triangles.",
+                             synonyms="inspeccionar malla, revisar antes de exportar"),
+         InspectArgs, ann(read_only=True), lambda s, a: s.inspect_mesh(a.project_id, a.result), timeout_s=120),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",
