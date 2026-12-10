@@ -75,6 +75,12 @@ def look(request: Request, pid: str, result: str = "sculpt", view: str = "iso", 
     return Response(data, media_type="image/png", headers=NO_CACHE)
 
 
+@router.get("/api/projects/{pid}/compare.png")
+def compare(request: Request, pid: str, other_id: str, result: str = "before", other_result: str = "before"):
+    _, picture = services(request).compare_projects(pid, other_id, result, other_result, image=True)
+    return Response(picture, media_type="image/png", headers=NO_CACHE)
+
+
 @router.get("/api/projects/{pid}/download/remodel.{ext}")
 def download_remodel(request: Request, pid: str, ext: str):
     svc = services(request)

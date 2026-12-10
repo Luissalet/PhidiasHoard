@@ -761,6 +761,59 @@ $('create-variant').addEventListener('click', async (event) => {
   }
 });
 $('copy-result-address').addEventListener('click', () => copyAddress(state.project?.addresses?.results[state.which]));
+$('compare-project').addEventListener('click', async () => {
+  const project = state.project;
+  if (!project) return;
+  const result = state.which;
+  const choices = [...new Map([project, ...state.projects].map((item) => [item.id, item])).values()];
+  const other = el('select', { class: 'input', 'aria-label': t('Proyecto para comparar') },
+    choices.map((item) => el('option', { value: item.id, text: item.name })));
+  const mesh = el('select', { class: 'input', 'aria-label': t('Vista para comparar') });
+  const status = el('p', { role: 'status' });
+  const output = el('div', { class: 'compare-output' });
+  other.value = choices.some((item) => item.id === project.variant_of) ? project.variant_of : project.id;
+  let latest = 0;
+  const dimensions = (values) => values.map((value) => nf.format(value)).join(' × ') + ' mm';
+
+  function chooseMesh() {
+    const item = choices.find((entry) => entry.id === other.value);
+    const kinds = Object.keys(WHY).filter((kind) => kind === 'before' || item.results[kind]);
+    mesh.replaceChildren(...kinds.map((kind) => el('option', { value: kind, text: t(WHY[kind]) })));
+    if (item.id !== project.id) mesh.value = kinds.at(-1);
+    draw();
+  }
+
+  async function draw() {
+    const version = ++latest;
+    const args = { other_id: other.value, result, other_result: mesh.value };
+    status.textContent = t('Comparando…');
+    output.replaceChildren();
+    try {
+      const report = await call('project_compare', { project_id: project.id, ...args });
+      if (version !== latest) return;
+      const image = el('img', { class: 'sheet', alt: t('Dos mallas a la misma escala'),
+        src: `/api/projects/${project.id}/compare.png?${new URLSearchParams(args)}` });
+      image.addEventListener('error', () => { if (version === latest) status.textContent = t('No se pudo dibujar la comparación.'); });
+      const stats = el('div', { class: 'compare-stats' }, [report.left, report.right].map((row) =>
+        el('div', {}, el('strong', { text: row.name }), el('p', { text: `${t(WHY[row.result])} · ${dimensions(row.dimensions_mm)}` }))));
+      const changes = Object.entries(report.material_changes);
+      output.append(stats, image, el('p', { text: t('Diferencia X × Y × Z: ${dimensions}', { dimensions: dimensions(report.delta_mm) }) }));
+      if (changes.length) {
+        const describe = (m) => m.recipe ? `${t(RECIPES.find(([key]) => key === m.recipe)?.[1] || m.recipe)} · ${nf.format(m.depth_mm ?? 0)} mm` : '—';
+        output.append(el('details', {}, el('summary', { text: t('Materiales con cambios (${n})', { n: changes.length }) }),
+          el('ul', {}, changes.map(([name, pair]) => el('li', { text: `${name} · ${describe(pair.left)} → ${describe(pair.right)}` })))));
+      }
+      status.textContent = '';
+    } catch (error) {
+      if (version === latest) status.textContent = t('No se pudo comparar la malla.');
+    }
+  }
+
+  other.addEventListener('change', chooseMesh);
+  mesh.addEventListener('change', draw);
+  modal({ title: t('Comparar mallas'), wide: true, body: [el('div', { class: 'row compare-controls' }, other, mesh), status, output] });
+  chooseMesh();
+});
 $('jump-related').addEventListener('click', () => {
   const panel = $('related-card');
   panel.focus({ preventScroll: true });

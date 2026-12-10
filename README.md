@@ -13,6 +13,7 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 ## What it does
 
 - **Project variants.** Fork the open project from its heading to try other recipes, piece choices or print settings. The variant opens immediately, starts with its own results and links back to its source project.
+- **Mesh comparison.** Use **Compare** to view the current mesh and another project's mesh, or the original, in the same isometric frame. The report lists X, Y and Z dimensions in millimetres and highlights recipe differences.
 
 - **Remodelling** (the main way of working): the game model is taken apart into its pieces and each one is built
   again with Blender modelling operations, aiming for quads and using the original as the reference for sizes and

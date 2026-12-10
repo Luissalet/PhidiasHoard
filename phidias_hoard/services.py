@@ -1061,6 +1061,37 @@ class Services:
             img = preview.side_by_side([preview.render(BP, BF, yaw=y, pitch=p, size=size, region=region), img], ["original", "remodelado" if which == "remodel" else "esculpido"])
         return preview.png(img)
 
+    def compare_projects(self, pid: str, other_id: str, result: str, other_result: str, image: bool = False):
+        project, other = self.store.get(pid), self.store.get(other_id)
+        first, second = self.mesh(pid, result), self.mesh(other_id, other_result)
+
+        def describe(record, kind, mesh):
+            points, faces = mesh
+            return {"id": record["id"], "name": record["name"], "result": kind,
+                    "dimensions_mm": np.ptp(points, axis=0).round(3).tolist(), "triangles": len(faces)}
+
+        left, right = describe(project, result, first), describe(other, other_result, second)
+        report = {"left": left, "right": right, "delta_mm": [
+            round(a - b, 3) for a, b in zip(left["dimensions_mm"], right["dimensions_mm"])
+        ]}
+        left_materials, right_materials = project["materials"], other["materials"]
+        keys = ("recipe", "depth_mm", "invert", "cutout", "enrich", "steps", "smooth")
+        changes = {}
+        for material in sorted(left_materials.keys() | right_materials.keys()):
+            a = {key: left_materials.get(material, {}).get(key) for key in keys}
+            b = {key: right_materials.get(material, {}).get(key) for key in keys}
+            if a != b:
+                changes[material] = {"left": a, "right": b}
+        report["material_changes"] = changes
+        if not image:
+            return report, None
+
+        low = np.minimum(first[0].min(axis=0), second[0].min(axis=0))
+        high = np.maximum(first[0].max(axis=0), second[0].max(axis=0))
+        region = [*((low + high) / 2), max(float(np.linalg.norm(high - low)) * 0.53, 1e-6)]
+        pictures = [preview.render(points, faces, size=380, region=region) for points, faces in (first, second)]
+        return report, preview.png(preview.side_by_side(pictures, ["", ""]))
+
     def _export_remodel(self, project: dict[str, Any], folder: str) -> dict[str, Any]:
         src = self.store.dir(project["id"]) / "remodel"
         if not (src / "remodel.obj").is_file():

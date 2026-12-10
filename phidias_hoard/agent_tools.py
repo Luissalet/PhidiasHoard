@@ -48,6 +48,13 @@ class VariantArgs(ProjectId):
     name: str = Field("", description="Name for the new variant. Defaults to the source name with a variant suffix.")
 
 
+class CompareArgs(ProjectId):
+    other_id: str = Field("", description="Another project. Defaults to this project.")
+    result: Literal["before", "sculpt", "closed", "remodel", "asset"] = "before"
+    other_result: Literal["before", "sculpt", "closed", "remodel", "asset"] = "before"
+    image: bool = Field(False, description="Include a side-by-side image with one scale and viewpoint.")
+
+
 class CloseArgs(ProjectId):
     fill_interior: bool = Field(True, description="Fill sealed cavities remaining after remeshing.")
     bridge_gap_mm: float = Field(0, ge=0, le=20, description="Bridge nearby shells up to this gap in mm (0 keeps separate shells). / Une cuerpos cercanos hasta esta separación en mm (0 los deja separados).")
@@ -245,6 +252,13 @@ def _export(svc: Services, a: ExportArgs) -> dict[str, Any]:
     return {**report, "uri": export_uri(a.project_id, report["result"])}
 
 
+def _compare(svc: Services, a: CompareArgs) -> dict[str, Any]:
+    report, picture = svc.compare_projects(a.project_id, a.other_id or a.project_id, a.result, a.other_result, a.image)
+    if picture is not None:
+        report["_image"] = _img(picture)
+    return report
+
+
 def _set(svc: Services, a: SetArgs) -> dict[str, Any]:
     changes = {k: getattr(a, k) for k in PROJECT_SETTINGS if getattr(a, k, None) is not None}
     return svc.update_project(a.project_id, name=a.name, settings=changes or None)
@@ -296,6 +310,9 @@ TOOLS: list[Tool] = [
     Tool("project_variant", _d("Fork a project with its model, print settings, material recipes and piece choices. The new project starts with fresh results.",
                                synonyms="crear variante de proyecto"),
          VariantArgs, ann(draft_safe=True), lambda s, a: _addressed_project(s.create_variant(a.project_id, a.name)), timeout_s=120),
+    Tool("project_compare", _d("Compare two project meshes at a shared scale. Returns X, Y and Z dimensions in millimetres, triangle counts and recipe differences.",
+                                synonyms="comparar variantes, comparar dimensiones"),
+         CompareArgs, ann(read_only=True), _compare, timeout_s=120, capped=False),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",
