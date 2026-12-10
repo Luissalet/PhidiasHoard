@@ -314,6 +314,7 @@ window.addEventListener('hashchange', () => {
 // ------------------------------------------------------------------ the open project
 function setProject(p, keepView = false, route = null) {
   const changed = !state.project || !p || state.project.id !== p.id;
+  if (changed) $('publish-memory-status').textContent = '';
   state.project = p;
   store('project', p ? p.id : '');
   if (!route && !keepView) setRoute(p ? `#/project/${p.id}` : '');
@@ -839,6 +840,25 @@ $('jump-related').addEventListener('click', () => {
   const panel = $('related-card');
   panel.focus({ preventScroll: true });
   panel.scrollIntoView({ block: 'center' });
+});
+$('publish-memory').addEventListener('click', async (event) => {
+  const project = state.project;
+  if (!project) return;
+  const button = event.currentTarget;
+  const status = $('publish-memory-status');
+  button.disabled = true;
+  status.textContent = t('Publicando…');
+  try {
+    const report = await call('project_publish_memory', { project_id: project.id });
+    if (state.project?.id !== project.id) return;
+    status.textContent = [
+      report.published.length && t('Publicados: ${n}', { n: report.published.length }),
+      report.queued.length && t('Pendientes de enviar: ${n}', { n: report.queued.length }),
+      report.failed.length && t('Con error: ${n}', { n: report.failed.length }),
+    ].filter(Boolean).join(' · ');
+  } catch {
+    if (state.project?.id === project.id) status.textContent = t('No se pudo publicar el proyecto.');
+  } finally { button.disabled = false; }
 });
 followRelated(related);
 linkText($('director-log'));

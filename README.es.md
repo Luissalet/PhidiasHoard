@@ -105,6 +105,8 @@ milímetros.
 
 **Direcciones de familia.** Los proyectos, orígenes de biblioteca, materiales y resultados tienen direcciones estables declaradas en `faustus-plugin.json`. Se pueden copiar desde la cabecera del proyecto, la barra del resultado o la ficha de material. Un enlace de familia abre y resalta el destino exacto y permite volver a la lista si el elemento ya no existe. **Relacionado en la familia** usa el nombre guardado del proyecto para consultar la memoria central. Los enlaces del registro de dirección del modelo se abren mediante el componente común.
 
+Usa **Publicar en la memoria central** para compartir el nombre del proyecto y los enlaces a sus resultados disponibles. El estudio indica qué entradas se han publicado y cuáles están pendientes de enviar.
+
 El plugin declara relevos de producción de escenarios remodelados y mallas cerradas de figuras. Las comprobaciones
 cubren vistas, orientación, dimensiones y apoyos de impresión. El botón **Faustus** abre el panel compartido del copiloto. Usa
 `HOARD_COPILOT=0` para ocultar el panel y el botón.

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .config import DEFAULT_SETTINGS
 from .engine.preview import VIEWS
-from .family_related import export_uri, project_addresses, project_uri, source_id, source_uri
+from .family_related import export_uri, project_addresses, project_uri, publish_project, source_id, source_uri
 from .hoard_link.agentkit import Empty, Tool, ann
 from .hoard_link.agentkit import call_tool as _call_tool
 from .hoard_link.agentkit import tool_catalog as _catalog
@@ -320,6 +320,9 @@ TOOLS: list[Tool] = [
     Tool("mesh_inspect", _d("Measure a project mesh before export: dimensions, vertices, triangles, boundary edges, non-manifold edges, winding conflicts and degenerate triangles.",
                              synonyms="inspeccionar malla, revisar antes de exportar"),
          InspectArgs, ann(read_only=True), lambda s, a: s.inspect_mesh(a.project_id, a.result), timeout_s=120),
+    Tool("project_publish_memory", _d("Publish the project's title and existing result references to central memory.",
+                                       "Returns the addresses published, queued, or refused.", "publicar proyecto en memoria"),
+         ProjectId, ann(draft_safe=True, idempotent=True), lambda s, a: publish_project(s.project(a.project_id)), timeout_s=30),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",

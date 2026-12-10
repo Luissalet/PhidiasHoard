@@ -19,7 +19,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import quote, unquote
 
 from .errors import PhidiasError
-from .hoard_link import fam_open, fam_related
+from .hoard_link import fam_know, fam_open, fam_related
 
 APP = "phidias"
 SCOPE = {"sphere": "personal"}
@@ -58,6 +58,29 @@ def project_addresses(project: dict[str, Any]) -> dict[str, Any]:
             for name in project.get("materials", {})
         },
     }
+
+
+def publish_project(project: dict[str, Any]) -> dict[str, Any]:
+    addresses = project_addresses(project)
+    title = project["name"]
+    labels = {"sculpt": "Esculpido", "closed": "Sólido cerrado", "remodel": "Remodelado",
+              "asset": "Asset de juego", "split": "Piezas de impresión"}
+    entries = [(addresses["project"], "project", title)] + [
+        (uri, "export", f"{title} · {labels[kind]}") for kind, uri in addresses["results"].items()
+    ]
+    report = {"published": [], "queued": [], "failed": []}
+    for uri, kind, name in entries:
+        source = {"app": APP, "uri": uri, "project": addresses["project"]}
+        item = {"uri": uri, "kind": kind, "title": name, "scope": SCOPE, "source": source}
+        revision = hashlib.sha256(f"{uri}:{project['updated']}:{name}".encode()).hexdigest()
+        answer = fam_know.remember(item, idempotency_key=revision, timeout_s=3)
+        if answer.get("ok"):
+            report["published"].append(uri)
+        elif answer.get("queued"):
+            report["queued"].append(uri)
+        else:
+            report["failed"].append({"uri": uri, "kind": answer.get("kind")})
+    return report
 
 
 def project_id_of(uri: Any) -> Optional[str]:

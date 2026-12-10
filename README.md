@@ -98,6 +98,8 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 
 **Family addresses.** Projects, library sources, materials and results have stable addresses in `faustus-plugin.json`. Copy the address from the project heading, result bar or material preview. A family link opens and highlights the exact item, with a way back to the list if it is missing. **Related across the family** uses the stored project name to look for related items in central memory. The model direction log also opens family links through the shared opener.
 
+Use **Publish to central memory** to share the project title and links to its available results. The studio reports which entries were published and which are queued.
+
 The plugin declares production handoffs for remodelled scenery and closed figure meshes. The checks cover views,
 orientation, dimensions and print contacts. The **Faustus** button opens the shared copilot panel. Set
 `HOARD_COPILOT=0` to hide the panel and launcher.

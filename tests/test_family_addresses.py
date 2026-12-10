@@ -173,3 +173,23 @@ def test_recall_failures_are_distinguishable_from_empty(client, monkeypatch):
     answer = client.get("/api/family/related", params=params).json()
     assert answer["ok"] is True and answer["items"] == []
     fam_related.forget()
+
+
+def test_publish_project_and_results_uses_only_family_addresses(client, monkeypatch):
+    project, _ = _project(client)
+    pid = project["id"]
+    client.svc.store.update(pid, results={"sculpt": {"triangles_total": 4}})
+    sent = []
+
+    def remember(item, *, idempotency_key, timeout_s):
+        sent.append((item, idempotency_key))
+        return {"ok": item["kind"] == "project", "queued": item["kind"] == "export"}
+
+    monkeypatch.setattr(family_related.fam_know, "remember", remember)
+    report = call(client, "project_publish_memory", project_id=pid)
+    assert report == {"published": [family_related.project_uri(pid)],
+                      "queued": [family_related.export_uri(pid, "sculpt")], "failed": []}
+    assert all(item["source"]["project"] == family_related.project_uri(pid) for item, _ in sent)
+    assert project["source"]["path"] not in str(sent)
+    assert call(client, "project_publish_memory", project_id=pid) == report
+    assert sent[:2] == sent[2:]

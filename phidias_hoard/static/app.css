@@ -84,6 +84,7 @@ textarea.input { height: auto; padding: 8px; resize: vertical; font: 13px/1.4 va
 .compare-output > p, .compare-output > details { margin-top: 8px; }
 .mesh-report { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
 .mesh-report dd { text-align: end; margin: 0; font-variant-numeric: tabular-nums; }
+.related-actions { align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 
 .card { background: var(--hoard-surface); border: 1px solid var(--hoard-border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .card h2 { margin: 0 0 2px; font: 600 16px var(--hoard-font-serif); display: flex; align-items: baseline; gap: 8px; }
