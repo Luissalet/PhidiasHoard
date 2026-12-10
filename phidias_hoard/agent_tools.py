@@ -314,7 +314,7 @@ def _compare(svc: Services, a: CompareArgs) -> dict[str, Any]:
 
 def _set(svc: Services, a: SetArgs) -> dict[str, Any]:
     changes = {k: getattr(a, k) for k in PROJECT_SETTINGS if getattr(a, k, None) is not None}
-    return svc.update_project(a.project_id, name=a.name, settings=changes or None)
+    return _addressed_project(svc.update_project(a.project_id, name=a.name, settings=changes or None))
 
 
 def _material_set(svc: Services, a: MaterialSetArgs) -> dict[str, Any]:

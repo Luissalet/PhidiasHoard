@@ -15,6 +15,7 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 - **Project variants.** Fork the open project from its heading to try other recipes, piece choices or print settings. The variant opens immediately, starts with its own results and links back to its source project.
 - **Mesh comparison.** Use **Compare** to view the current mesh and another project's mesh, or the original, in the same isometric frame. The report lists X, Y and Z dimensions in millimetres and highlights recipe differences.
 - **Mesh inspection.** Use **Inspect mesh** before exporting to see dimensions, vertex and triangle counts, boundary edges, non-manifold edges, winding conflicts and degenerate triangles.
+- **Project navigation.** Filter the project list by name. Family addresses load the requested project first, and the studio puts the 3D view first on narrow screens.
 
 - **Remodelling** (the main way of working): the game model is taken apart into its pieces and each one is built
   again with Blender modelling operations, aiming for quads and using the original as the reference for sizes and

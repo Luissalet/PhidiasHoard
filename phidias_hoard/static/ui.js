@@ -1,4 +1,5 @@
 // Small helpers shared by every module: requests, toasts, dialogs and formatting.
+import { lang, t } from '/i18n.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -77,7 +78,8 @@ export function modal({ title, body, buttons = [{ label: 'Cerrar', value: null }
     form.append(content);
     const actions = el('div', { class: 'dlg-actions' });
     for (const b of buttons) {
-      actions.append(el('button', { class: `btn ${b.kind || ''}`, value: b.value === null ? '__null' : String(b.value), type: 'submit' }, b.label));
+      actions.append(el('button', { class: `btn ${b.kind || ''}`, value: b.value === null ? '__null' : String(b.value), type: 'submit',
+        formnovalidate: b.value === null }, t(b.label)));
     }
     form.append(actions);
     const dlg = el('dialog', { class: `dialog${wide ? ' wide' : ''}`, 'aria-label': title, tabindex: '-1' }, form);
@@ -113,7 +115,7 @@ export async function askText(title, label, value = '', okLabel = 'Aceptar') {
 }
 
 // ------------------------------------------------------------------ formatting
-export const nf = new Intl.NumberFormat('es-ES');
+export const nf = new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'es-ES');
 
 export function fmtDate(ts) {
   if (!ts) return '';

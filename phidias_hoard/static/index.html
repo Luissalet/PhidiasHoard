@@ -49,6 +49,7 @@
         <div id="lib-list" class="list"></div>
       </div>
       <div class="pane" id="pane-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+        <input type="search" id="project-search" class="input" placeholder="Buscar un proyecto" aria-label="Buscar un proyecto">
         <div id="project-list" class="list"></div>
       </div>
     </aside>
@@ -86,6 +87,10 @@
           <button class="btn" id="address-action" type="button"></button>
         </div>
         <div class="loading" id="loading" hidden>Cargando la malla…</div>
+        <div class="address-notice mesh-notice" id="mesh-notice" role="status" hidden>
+          <p>La vista 3D no está disponible.</p>
+          <button class="btn" id="retry-mesh" type="button">Reintentar</button>
+        </div>
       </div>
       <div class="resultbar">
         <div class="result-details" id="resultbar"></div>

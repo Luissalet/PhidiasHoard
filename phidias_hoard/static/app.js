@@ -105,6 +105,7 @@ async function loadMesh(keepCamera = false) {
   const request = new AbortController();
   meshRequest = request;
   $('loading').hidden = false;
+  $('mesh-notice').hidden = true;
   try {
     const res = await fetch(`/api/projects/${p.id}/mesh/${which}.bin?t=${p.updated}`, { signal: request.signal });
     if (!res.ok) throw new Error('La vista 3D de este resultado no está disponible (malla demasiado grande): descarga el STL.');
@@ -125,7 +126,13 @@ async function loadMesh(keepCamera = false) {
     state.loaded = key;
     $('view-info').textContent = `${t(WHY[which])} · ${t('${n} triángulos en la vista', { n: nf.format(info.triangles) })}`;
   } catch (err) {
-    if (!request.signal.aborted) fail(err);
+    if (!request.signal.aborted) {
+      state.loaded = '';
+      view.clear();
+      $('wire-box').hidden = true;
+      $('view-info').textContent = '';
+      $('mesh-notice').hidden = false;
+    }
   } finally {
     if (meshRequest === request) $('loading').hidden = true;
   }
@@ -134,15 +141,19 @@ async function loadMesh(keepCamera = false) {
 // ------------------------------------------------------------------ library and projects
 function human(bytes) { return bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`; }
 
+let libraryLoading = false;
 async function loadLibrary(refresh = false) {
+  if (libraryLoading) return;
+  libraryLoading = true;
   const list = $('lib-list');
-  list.replaceChildren(el('div', { class: 'hint', text: 'Leyendo las carpetas…' }));
+  list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('Leyendo las carpetas…') }));
   try {
     state.library = await call('library_scan', { refresh, limit: 400 });
   } catch {
-    list.replaceChildren(el('div', { class: 'hint', text: t('No se pudo leer la biblioteca.') }));
+    list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('No se pudo leer la biblioteca.') }),
+      el('button', { type: 'button', class: 'btn small', onclick: () => loadLibrary(refresh), text: t('Reintentar') }));
     return;
-  }
+  } finally { libraryLoading = false; }
   drawLibrary();
 }
 
@@ -152,8 +163,8 @@ function drawLibrary() {
   const q = $('lib-search').value.trim().toLowerCase();
   list.replaceChildren();
   if (!lib.dirs.length) {
-    list.append(el('div', { class: 'hint' }, 'Todavía no hay ninguna carpeta de modelos. ',
-      el('button', { class: 'btn small', onclick: openSettings }, 'Elegir carpetas')));
+    list.append(el('div', { class: 'hint' }, t('Todavía no hay ninguna carpeta de modelos.') + ' ',
+      el('button', { class: 'btn small', onclick: openSettings }, t('Elegir carpetas'))));
     return;
   }
   for (const m of lib.missing) list.append(el('div', { class: 'hint', text: `No encuentro la carpeta ${m}` }));
@@ -168,7 +179,7 @@ function drawLibrary() {
       el('span', { class: 'name', text: e.name }), el('span', { class: 'meta', text: human(e.bytes) }),
       el('span', { class: `tag${e.project_id ? ' done' : ''}`, text: e.format })));
   }
-  if (!shown) list.append(el('div', { class: 'hint', text: q ? 'Nada con ese nombre.' : 'No hay modelos OBJ, DAE, GLB, glTF, FBX o .blend en esas carpetas.' }));
+  if (!shown) list.append(el('div', { class: 'hint', text: t(q ? 'Nada con ese nombre.' : 'No hay modelos compatibles en esas carpetas.') }));
 }
 
 async function openEntry(e) {
@@ -178,28 +189,49 @@ async function openEntry(e) {
     toast(`${['fbx', 'blend'].includes(e.format) ? 'Convirtiendo con Blender:' : 'Leyendo'} ${e.name}…`);
     const p = await call('project_create', { source: e.path, inner: e.inner || '' });
     e.project_id = p.id;
-    await loadProjects();
     if (version === navigation) setProject(p);
+    loadProjects();
     drawLibrary();
   } catch (err) { fail(err); }
 }
 
+let projectsVersion = 0, projectsReady = false;
 async function loadProjects() {
+  const version = ++projectsVersion;
   const list = $('project-list');
+  if (!projectsReady) list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('Cargando proyectos…') }));
   try {
-    state.projects = (await call('project_list')).projects;
+    const { projects } = await call('project_list');
+    if (version !== projectsVersion) return;
+    state.projects = projects;
+    projectsReady = true;
   } catch {
-    list.replaceChildren(el('div', { class: 'hint', text: t('No se pudieron cargar los proyectos.') }));
+    if (version !== projectsVersion) return;
+    projectsReady = false;
+    list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('No se pudieron cargar los proyectos.') }),
+      el('button', { type: 'button', class: 'btn small', onclick: loadProjects, text: t('Reintentar') }));
     return;
   }
+  drawProjects();
+}
+
+function drawProjects() {
+  if (!projectsReady) return;
+  const list = $('project-list');
+  const query = $('project-search').value.trim().toLocaleLowerCase(lang);
+  const visible = state.projects.filter((project) => project.name.toLocaleLowerCase(lang).includes(query));
   list.replaceChildren();
-  if (!state.projects.length) list.append(el('div', { class: 'hint', text: 'Abre un escenario de la biblioteca para empezar.' }));
-  for (const p of state.projects) {
-    const done = p.results.closed ? 'cerrado' : (p.results.sculpt ? 'esculpido' : 'sin esculpir');
+  if (!visible.length) {
+    const message = state.projects.length ? 'Nada con ese nombre.' : 'Abre un escenario de la biblioteca para empezar.';
+    list.append(el('div', { class: 'hint', role: 'status', text: t(message) }));
+  }
+  for (const p of visible) {
+    const best = ['closed', 'sculpt', 'remodel', 'asset'].find((kind) => p.results[kind]) || 'before';
+    const done = best === 'before' ? t('sin esculpir') : t(WHY[best]);
     list.append(el('div', { class: 'row' },
       el('button', { class: `item${state.project && p.id === state.project.id ? ' active' : ''}`, onclick: () => openProject(p.id) },
-        el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${p.results.sculpt ? 'sculpt' : 'before'}.png`, alt: '', loading: 'lazy' }),
-        el('span', { class: 'name', text: p.name }), el('span', { class: `tag${p.results.sculpt ? ' done' : ''}`, text: done })),
+        el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${best}.png`, alt: '', loading: 'lazy' }),
+        el('span', { class: 'name', text: p.name }), el('span', { class: `tag${best !== 'before' ? ' done' : ''}`, text: done })),
       el('button', { class: 'btn small danger', title: 'Borrar el proyecto (el modelo de origen no se toca)', onclick: () => removeProject(p) }, '×')));
   }
 }
@@ -319,6 +351,7 @@ function setProject(p, keepView = false, route = null) {
   store('project', p ? p.id : '');
   if (!route && !keepView) setRoute(p ? `#/project/${p.id}` : '');
   $('address-notice').hidden = true;
+  $('mesh-notice').hidden = true;
   drawRelated(p);
   $('right').hidden = !p;
   $('empty').hidden = !!p;
@@ -341,6 +374,12 @@ function setProject(p, keepView = false, route = null) {
     refreshButtons();
     return;
   }
+  if (changed) {
+    view.clear();
+    state.loaded = '';
+    $('wire-box').hidden = true;
+    $('view-info').textContent = '';
+  }
   const r = p.results || {};
   if (changed && !keepView) state.which = r.remodel ? 'remodel' : (r.closed ? 'closed' : (r.sculpt ? 'sculpt' : 'before'));
   if (!r[state.which] && state.which !== 'before') state.which = r.remodel ? 'remodel' : (r.sculpt ? 'sculpt' : 'before');
@@ -361,7 +400,8 @@ function setProject(p, keepView = false, route = null) {
   drawResult();
   refreshButtons();
   loadMesh(!changed);
-  document.querySelectorAll('#project-list .item, #lib-list .item').forEach((n) => n.classList.remove('active'));
+  drawProjects();
+  drawLibrary();
   if (p.job) watchJob(p.job.id);
   view.resize();
 }
@@ -738,6 +778,7 @@ function selectTab(name, focus = false) {
     $(tab.getAttribute('aria-controls')).hidden = !active;
     if (active && focus) tab.focus();
   }
+  if (name === 'library' && !state.library) loadLibrary();
 }
 for (const tab of tabs) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
@@ -898,6 +939,8 @@ $('publish-memory').addEventListener('click', async (event) => {
 followRelated(related);
 linkText($('director-log'));
 $('lib-search').addEventListener('input', drawLibrary);
+$('project-search').addEventListener('input', drawProjects);
+$('retry-mesh').addEventListener('click', () => loadMesh(true));
 $('lib-refresh').addEventListener('click', () => loadLibrary(true));
 $('btn-settings').addEventListener('click', openSettings);
 linkText($('scan-source'));
@@ -980,13 +1023,14 @@ $('bulk-depth').addEventListener('change', async (ev) => {
 
 (async function boot() {
   const route = readRoute(location.hash);
-  const projects = loadProjects();
-  if (route?.kind !== 'source') loadLibrary();
   if (route) {
     await followRoute(route);
+    if (route.kind !== 'source') selectTab('projects');
+    loadProjects();
     return;
   }
-  await projects;
+  loadLibrary();
+  await loadProjects();
   const last = !state.project && !location.hash && store('project');
   if (last && state.projects.some((p) => p.id === last)) openProject(last);
 })();
