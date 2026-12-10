@@ -3,6 +3,16 @@ export const lang = /^en\b/i.test(requested) ? 'en' : 'es';
 
 const english = {
   'Ajustes': 'Settings',
+  'Importar de la familia': 'Import from the family',
+  'Importar': 'Import',
+  'Importando modelo…': 'Importing model…',
+  'Dirección del archivo': 'File address',
+  'Modelo de origen': 'Source model',
+  'Unidad del modelo': 'Model unit',
+  'Eje vertical': 'Up axis',
+  'Orientación de los ejes': 'Coordinate handedness',
+  'Derecha': 'Right-handed',
+  'Izquierda': 'Left-handed',
   'Biblioteca': 'Library',
   'Proyectos': 'Projects',
   'Crear variante': 'Create variant',

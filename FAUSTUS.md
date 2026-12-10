@@ -169,3 +169,5 @@ La guarda de peticiones es la común de la familia, con la regla del App Dock: u
 Las direcciones de familia abren proyectos, entradas de biblioteca, materiales y resultados concretos. `library_scan` devuelve `uri` e `id` por entrada y permite buscar por `entry_id`. `project_get` devuelve las direcciones en `addresses`; `result_export` devuelve la dirección del resultado. El estudio muestra elementos relacionados en la memoria central a partir del nombre guardado del proyecto.
 
 `project_publish_memory` guarda en la memoria central el nombre y dirección del proyecto y las direcciones de los resultados disponibles. Devuelve las entradas publicadas, pendientes de envío y rechazadas.
+
+`import_family_mesh` abre un OBJ o GLB por dirección de familia. `remodel_mesh` recibe un activo con revisión, unidad, eje vertical y orientación de ejes, lo convierte a milímetros con Z vertical y devuelve la referencia del proyecto editable. `family_delivery_get` recupera el resultado por identificador de entrega.

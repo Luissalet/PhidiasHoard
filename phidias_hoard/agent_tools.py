@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from .config import DEFAULT_SETTINGS
 from .engine.preview import VIEWS
 from .family_related import export_uri, project_addresses, project_uri, publish_project, source_id, source_uri
+from . import mesh_exchange
 from .hoard_link.agentkit import Empty, Tool, ann
 from .hoard_link.agentkit import call_tool as _call_tool
 from .hoard_link.agentkit import tool_catalog as _catalog
@@ -57,6 +58,49 @@ class CompareArgs(ProjectId):
 
 class InspectArgs(ProjectId):
     result: Literal["before", "sculpt", "closed", "remodel", "asset"] = "before"
+
+
+class ScanAxes(BaseModel):
+    unit: Literal["mm", "cm", "m"] = "m"
+    up: Literal["+X", "-X", "+Y", "-Y", "+Z", "-Z"] = "+Y"
+    handedness: Literal["right", "left"] = "right"
+
+
+class ImportMeshArgs(ScanAxes):
+    uri: str
+    revision: str | None = None
+    name: str = ""
+
+
+class FamilyRef(BaseModel):
+    uri: str
+    revision: str
+    locator: str | None = None
+
+
+class FamilyAsset(BaseModel):
+    file: FamilyRef
+    mime: str
+    sha256: str
+    size_bytes: int
+
+
+class ReceiveMeshPayload(ScanAxes):
+    mesh: FamilyAsset
+
+
+class ReceiveMeshArgs(BaseModel):
+    v: Literal[1] = 1
+    request_id: str
+    flow_id: str
+    origin: FamilyRef
+    scope: dict[str, Any]
+    project: FamilyRef
+    payload: ReceiveMeshPayload
+
+
+class DeliveryArgs(BaseModel):
+    request_id: str
 
 
 class CloseArgs(ProjectId):
@@ -323,6 +367,14 @@ TOOLS: list[Tool] = [
     Tool("project_publish_memory", _d("Publish the project's title and existing result references to central memory.",
                                        "Returns the addresses published, queued, or refused.", "publicar proyecto en memoria"),
          ProjectId, ann(draft_safe=True, idempotent=True), lambda s, a: publish_project(s.project(a.project_id)), timeout_s=30),
+    Tool("import_family_mesh", _d("Import an OBJ or GLB from a family file address as an editable project. The specified unit and orientation are retained as provenance.",
+                                  synonyms="importar malla de la familia, abrir escaneo"),
+         ImportMeshArgs, ann(draft_safe=True), lambda s, a: mesh_exchange.import_scan(s, **a.model_dump()), timeout_s=180),
+    Tool("remodel_mesh", _d("Receive a mesh asset from a family app. Pins the asset revision and converts the geometry to millimetres and Z up."),
+         ReceiveMeshArgs, ann(draft_safe=True, idempotent=True),
+         lambda s, a: mesh_exchange.receive_mesh(s, a.model_dump(exclude_none=True)), timeout_s=180),
+    Tool("family_delivery_get", _d("Recover a mesh receipt by its request ID."), DeliveryArgs, ann(read_only=True),
+         lambda s, a: mesh_exchange.receipt_for(s, a.request_id)),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",

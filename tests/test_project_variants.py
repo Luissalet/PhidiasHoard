@@ -1,3 +1,7 @@
+from hashlib import sha256
+
+from phidias_hoard import mesh_exchange
+
 from .test_app import call, client
 
 
@@ -61,3 +65,31 @@ def test_mesh_inspection_reports_an_open_original(client, tmp_path):
     assert max(report["dimensions_mm"]) == 80
     assert report["triangles"] == 6 and report["vertices"] == 12
     assert report["boundary_edges"] == 12 and report["nonmanifold_edges"] == 0
+
+
+def test_family_scan_preserves_dimensions_and_receipt(client, monkeypatch):
+    source = b"v 0 0 0\nv 2 0 0\nv 0 3 0\nv 0 0 4\nf 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n"
+    ref = {"uri": "hoard://atlas/file/scan", "revision": "1"}
+    calls = []
+
+    def download(uri, revision, folder):
+        calls.append((uri, revision))
+        path = folder / "model.obj"
+        path.write_bytes(source)
+        return path, {"filename": "Scan.obj", "ref": ref}
+
+    monkeypatch.setattr(mesh_exchange, "_download", download)
+    request = {"v": 1, "request_id": "scan-1", "flow_id": "comparison",
+               "origin": ref, "scope": {"sphere": "personal"},
+               "project": {"uri": "hoard://atlas/project/demo", "revision": "1"},
+               "payload": {"mesh": {"file": ref, "mime": "model/obj", "sha256": sha256(source).hexdigest(),
+                                    "size_bytes": len(source)}, "unit": "cm", "up": "+Z", "handedness": "right"}}
+
+    delivery = call(client, "remodel_mesh", **request)
+    pid = delivery["result"]["uri"].rsplit("/", 1)[-1]
+    client.svc._scenes.clear()
+    assert call(client, "mesh_inspect", project_id=pid)["dimensions_mm"] == [20, 30, 40]
+    assert delivery["details"]["dimensions_mm"] == [20, 30, 40]
+    assert call(client, "remodel_mesh", **request) == delivery
+    assert call(client, "family_delivery_get", request_id="scan-1") == delivery
+    assert calls == [(ref["uri"], "1")]

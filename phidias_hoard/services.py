@@ -24,6 +24,7 @@ import numpy as np
 from . import __version__
 from .config import Config, Settings
 from . import director
+from .mesh_exchange import load_scan
 from .engine import asset as asset_pipeline, export, finish, heights, learned_relief, meshio, patterns, plinth_detail, preview, print_split, recipes, three_mf
 from .llm import ModelClient
 from .remodel import build as remodel_build
@@ -65,6 +66,7 @@ class Services:
         self._lock = threading.RLock()
         self._depth_lock = threading.Lock()
         self._print_lock = threading.Lock()
+        self._receive_lock = threading.Lock()
         self._scenes: "OrderedDict[str, meshio.Scene]" = OrderedDict()
         self._library: Optional[dict[str, Any]] = None
 
@@ -161,6 +163,8 @@ class Services:
     # ------------------------------------------------------------------ projects
     def _original_path(self, project: dict[str, Any]) -> Path:
         src = project.get("source", {})
+        if src.get("scan_handoff"):
+            return self.store.dir(project["id"]) / ("scan" + src["scan_extension"])
         if src.get("print_handoff"):
             return self.store.dir(project["id"]) / "posed.glb"
         if src.get("inner"):
@@ -185,7 +189,8 @@ class Services:
         path = self._model_path(project)
         if not path.is_file():
             raise PhidiasError("not_found", f"El modelo de origen ya no está en {path}.", "Vuelve a crear el proyecto desde la biblioteca.")
-        scene = meshio.load_model(path)
+        scan = project["source"].get("scan_handoff")
+        scene = load_scan(path, scan) if scan else meshio.load_model(path)
         self._remember_scene(pid, scene)
         return scene
 
@@ -214,7 +219,7 @@ class Services:
                 ) from exc
             raise
 
-    def create_project(self, source: str, inner: str = "", name: str = "", *, print_handoff=None) -> dict[str, Any]:
+    def create_project(self, source: str, inner: str = "", name: str = "", *, print_handoff=None, scan_handoff=None) -> dict[str, Any]:
         piece_id = (print_handoff or {}).get("piece_id")
         path = (self.config.data_dir.resolve() / f"piece-{piece_id}.glb") if piece_id else Path(source).expanduser()
         if not piece_id and not path.is_file():
@@ -241,10 +246,17 @@ class Services:
             project["source"]["print_handoff"] = print_handoff
             project["settings"].update(size_mm=print_handoff["size_mm"], ground=not print_handoff["solid_base"])
             pdir.mkdir()
+        elif scan_handoff:
+            project["source"].update(scan_handoff=scan_handoff, scan_extension=low)
+            project["settings"]["ground"] = False
+            pdir.mkdir()
         else:
             self.store.save(project)
         try:
             original = self._original_path(project)
+            if scan_handoff:
+                shutil.copyfile(path, original)
+                project["source"]["path"] = str(original)
             if print_handoff:
                 if piece_id:
                     self._fetch_pose(piece_id, original)
@@ -279,7 +291,11 @@ class Services:
                     raise PhidiasError("failed", "Blender tardó más de tres minutos en convertir el modelo.",
                                        "Exporta el modelo a GLB desde Blender e impórtalo de nuevo.") from exc
                 project["source"]["converted"] = True
-            scene = meshio.mark_atlases(meshio.load_gltf(model, frozen=True)) if print_handoff else meshio.load_model(model)
+            if scan_handoff:
+                scene = load_scan(model, scan_handoff)
+                project["settings"]["size_mm"] = float(scene.extents.max())
+            else:
+                scene = meshio.mark_atlases(meshio.load_gltf(model, frozen=True)) if print_handoff else meshio.load_model(model)
         except PhidiasError:
             shutil.rmtree(pdir, ignore_errors=True)
             raise
@@ -333,7 +349,11 @@ class Services:
         return {"changed": True, "archived": not restore, "undo": {"project_id": pid, "restore": not restore}}
 
     def _settings_of(self, project: dict[str, Any]) -> sculpting.SculptSettings:
-        return sculpting.SculptSettings.from_dict(project.get("settings"))
+        settings = project.get("settings") or {}
+        sculpt = sculpting.SculptSettings.from_dict(settings)
+        if project.get("source", {}).get("scan_handoff") and settings.get("size_mm", 0) > 0:
+            sculpt.size_mm = settings["size_mm"]
+        return sculpt
 
     def _write_before(self, project: dict[str, Any], scene: meshio.Scene) -> None:
         st = self._settings_of(project)
@@ -362,6 +382,8 @@ class Services:
         source = original["source"]
         if source.get("print_handoff") and Path(source["path"]) == original_dir / "posed.glb":
             source["path"] = str(variant_dir / "posed.glb")
+        if source.get("scan_handoff"):
+            source["path"] = str(variant_dir / ("scan" + source["scan_extension"]))
         variant = {
             "id": variant_id,
             "name": (name.strip() or f"{original['name'][:108]} (variante)")[:120],
@@ -386,6 +408,9 @@ class Services:
                 shutil.copyfile(original_dir / "posed.glb", staged / "posed.glb")
             if source.get("converted"):
                 shutil.copyfile(original_dir / "source.glb", staged / "source.glb")
+            if source.get("scan_handoff"):
+                scan_file = "scan" + source["scan_extension"]
+                shutil.copyfile(original_dir / scan_file, staged / scan_file)
             for filename in ("before.bin", "before.png"):
                 artifact = original_dir / filename
                 if artifact.is_file():
@@ -408,7 +433,7 @@ class Services:
             merged = {**project.get("settings", {}), **{k: v for k, v in settings.items() if v is not None}}
             if merged.get("plinth", "none") not in ("none", "rect", "round"):
                 raise PhidiasError("invalid", "plinth debe ser none, rect o round.")
-            st = sculpting.SculptSettings.from_dict(merged)
+            st = self._settings_of({**project, "settings": merged})
             resized = st.size_mm != self._settings_of(project).size_mm
             project["settings"] = {k: getattr(st, k) for k in PROJECT_SETTINGS}
         if materials:

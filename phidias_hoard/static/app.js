@@ -325,6 +325,9 @@ function setProject(p, keepView = false, route = null) {
   $('project-heading').hidden = !p;
   $('project-title').textContent = p ? p.name : '';
   $('inspect-mesh').hidden = !p;
+  const scan = p?.source?.scan_handoff;
+  $('scan-source').hidden = !scan;
+  $('scan-source').textContent = scan ? `${t('Modelo de origen')} · ${scan.file.uri}` : '';
   $('variant-origin').hidden = !p?.variant_of;
   if (p?.variant_of) $('variant-origin').href = `#/project/${p.variant_of}`;
   if (!p) {
@@ -865,6 +868,41 @@ linkText($('director-log'));
 $('lib-search').addEventListener('input', drawLibrary);
 $('lib-refresh').addEventListener('click', () => loadLibrary(true));
 $('btn-settings').addEventListener('click', openSettings);
+linkText($('scan-source'));
+$('import-family-mesh').addEventListener('click', async () => {
+  const input = el('input', { class: 'input', placeholder: 'hoard://atlas/file/…', required: true });
+  const axis = (values, chosen) => {
+    const select = el('select', { class: 'input' }, values.map(([value, name]) => el('option', { value, text: name })));
+    select.value = chosen;
+    return select;
+  };
+  const unit = axis([['mm', 'mm'], ['cm', 'cm'], ['m', 'm']], 'm');
+  const up = axis(['+X', '-X', '+Y', '-Y', '+Z', '-Z'].map((value) => [value, value]), '+Y');
+  const handedness = axis([['right', t('Derecha')], ['left', t('Izquierda')]], 'right');
+  const label = (name, control) => el('label', { class: 'field' }, el('span', { text: t(name) }), control);
+  const answer = await modal({
+    title: t('Importar de la familia'),
+    body: [el('label', {}, t('Dirección del archivo'), input), label('Unidad del modelo', unit),
+      label('Eje vertical', up), label('Orientación de los ejes', handedness)],
+    buttons: [{ label: t('Cancelar'), value: null }, { label: t('Importar'), value: 'import', kind: 'primary' }],
+    onOpen: () => input.focus(),
+  });
+  if (!answer) return;
+  const button = $('import-family-mesh');
+  const version = ++navigation;
+  button.disabled = true;
+  button.textContent = t('Importando modelo…');
+  try {
+    const project = await call('import_family_mesh', { uri: input.value.trim(), unit: unit.value,
+      up: up.value, handedness: handedness.value });
+    if (version === navigation) setProject(project);
+    loadProjects();
+  } catch (error) { fail(error); }
+  finally {
+    button.disabled = false;
+    button.textContent = t('Importar de la familia');
+  }
+});
 $('btn-skills').addEventListener('click', () => window.open('/api/agent/skills/page', '_blank', 'noopener'));
 for (const id of ['s-size', 's-edge', 's-faces', 's-ground', 's-base', 's-plinth', 's-plinth-name', 's-plinth-socket', 's-plinth-depth']) $(id).addEventListener('change', saveSettings);
 for (const b of $('view-seg').children) b.addEventListener('click', () => {

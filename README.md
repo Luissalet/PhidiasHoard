@@ -100,6 +100,8 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 
 Use **Publish to central memory** to share the project title and links to its available results. The studio reports which entries were published and which are queued.
 
+Use **Import from the family** to open an OBJ or GLB from a family file address. Select the model's unit, up axis and handedness to keep its physical size and orientation in the studio. The resulting editable project keeps a link to the source file.
+
 The plugin declares production handoffs for remodelled scenery and closed figure meshes. The checks cover views,
 orientation, dimensions and print contacts. The **Faustus** button opens the shared copilot panel. Set
 `HOARD_COPILOT=0` to hide the panel and launcher.

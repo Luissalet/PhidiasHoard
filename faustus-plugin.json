@@ -40,6 +40,9 @@
         {"accepts": "posed-figure-mesh", "produces": ["closed-print-mesh"], "skill": "studio-figure-print-and-slice", "check": {"en": "Import the pose revision and solid base. Check edge incidence in the closed mesh and contacts in the slicer. For multiple filaments, use the painted orca 3MF and verify deposition with hub_print_slice and profiles in palette order. For one filament, use a standard one-colour 3MF.", "es": "Importa la revisión de la pose y su peana sólida. Comprueba las aristas de la malla cerrada y los apoyos en el laminador. Para varios filamentos, usa el 3MF pintado orca y comprueba la deposición con hub_print_slice y los perfiles en orden de paleta. Para un filamento, usa un 3MF estándar de un color."}}
       ]
     },
+    "handoffs": [
+      {"v": 1, "tool": "remodel_mesh", "accepts": ["scenery-mesh", "scan-mesh"], "result_kind": "project"}
+    ],
     "copilot": true
   },
   "placeholders": [
