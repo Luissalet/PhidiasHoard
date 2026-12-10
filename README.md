@@ -102,6 +102,8 @@ Use **Publish to central memory** to share the project title and links to its av
 
 Use **Import from the family** to open an OBJ or GLB from a family file address. Select the model's unit, up axis and handedness to keep its physical size and orientation in the studio. The resulting editable project keeps a link to the source file.
 
+Use **Send to the family** on a result, or **Send parts to the family** for split pieces, to publish the file to a family file project. The studio keeps an **Open sent file** link with the result.
+
 The plugin declares production handoffs for remodelled scenery and closed figure meshes. The checks cover views,
 orientation, dimensions and print contacts. The **Faustus** button opens the shared copilot panel. Set
 `HOARD_COPILOT=0` to hide the panel and launcher.

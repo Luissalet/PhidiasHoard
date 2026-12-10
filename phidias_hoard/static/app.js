@@ -1,7 +1,7 @@
 // Phidias's Hoard studio: library of game models, projects, the 3-D view and the sculpting controls.
 import * as THREE from 'three';
 import { OrbitControls } from '/vendor/three/OrbitControls.js';
-import { $, el, api, toast, fail, modal, confirmBox, nf, store } from '/ui.js';
+import { $, el, api, toast, fail, modal, confirmBox, askText, nf, store } from '/ui.js';
 import { arrive, copyAddress, followRelated, linkText, readRoute } from '/family.js';
 import { lang, t, translateStatic } from '/i18n.js';
 
@@ -405,6 +405,11 @@ function drawResult() {
   const p = state.project, bar = $('resultbar');
   bar.replaceChildren();
   $('copy-result-address').hidden = !p?.addresses?.results[state.which];
+  $('send-result').hidden = !p?.results?.[state.which];
+  const sent = Object.values(p?.family_exports?.[state.which] || {})
+    .concat(Object.values(p?.family_exports?.split || {}));
+  $('sent-results').replaceChildren(...sent.map((file) => el('a', { class: 'btn small', href: file.uri,
+    'data-hoard-uri': file.uri, title: file.name, text: t('Abrir archivo enviado') })));
   if (!p) return;
   const src = p.source;
   bar.append(el('span', {}, 'Origen: ', el('b', { text: `${nf.format(src.triangles)} triángulos` }), ` · ${src.format.toUpperCase()}`));
@@ -766,6 +771,33 @@ $('create-variant').addEventListener('click', async (event) => {
   }
 });
 $('copy-result-address').addEventListener('click', () => copyAddress(state.project?.addresses?.results[state.which]));
+linkText($('sent-results'));
+async function sendResult(result, button, label) {
+  const project = state.project;
+  if (!project?.results?.[result]) return;
+  const destination = await askText(t('Enviar a la familia'), t('Dirección del proyecto de destino'),
+    store('send-destination') || '', t('Enviar'));
+  if (!destination) return;
+  button.disabled = true;
+  button.textContent = t('Enviando…');
+  try {
+    const file = await call('result_send', { project_id: project.id, result, destination });
+    store('send-destination', destination);
+    if (state.project?.id === project.id) {
+      state.project.family_exports ||= {};
+      state.project.family_exports[result] ||= {};
+      state.project.family_exports[result][destination] = file;
+      drawResult();
+    }
+    toast(t('Archivo enviado'), 'ok');
+  } catch (error) { fail(error); }
+  finally {
+    button.disabled = false;
+    button.textContent = t(label);
+  }
+}
+$('send-result').addEventListener('click', (event) => sendResult(state.which, event.currentTarget, 'Enviar a la familia'));
+$('send-split').addEventListener('click', (event) => sendResult('split', event.currentTarget, 'Enviar piezas a la familia'));
 $('inspect-mesh').addEventListener('click', async () => {
   const project = state.project;
   if (!project) return;

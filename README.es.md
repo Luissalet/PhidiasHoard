@@ -109,6 +109,8 @@ Usa **Publicar en la memoria central** para compartir el nombre del proyecto y l
 
 Usa **Importar de la familia** para abrir un OBJ o GLB desde una dirección de archivo de la familia. Indica la unidad, el eje vertical y la orientación de los ejes. El nuevo proyecto editable conserva la escala, la orientación y el enlace al archivo de origen.
 
+Usa **Enviar a la familia** desde el resultado, o **Enviar piezas a la familia** desde las piezas de impresión, para guardar el archivo en un proyecto de archivos de la familia. El resultado conserva un enlace **Abrir archivo enviado**.
+
 El plugin declara relevos de producción de escenarios remodelados y mallas cerradas de figuras. Las comprobaciones
 cubren vistas, orientación, dimensiones y apoyos de impresión. El botón **Faustus** abre el panel compartido del copiloto. Usa
 `HOARD_COPILOT=0` para ocultar el panel y el botón.

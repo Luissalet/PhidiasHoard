@@ -171,3 +171,5 @@ Las direcciones de familia abren proyectos, entradas de biblioteca, materiales y
 `project_publish_memory` guarda en la memoria central el nombre y dirección del proyecto y las direcciones de los resultados disponibles. Devuelve las entradas publicadas, pendientes de envío y rechazadas.
 
 `import_family_mesh` abre un OBJ o GLB por dirección de familia. `remodel_mesh` recibe un activo con revisión, unidad, eje vertical y orientación de ejes, lo convierte a milímetros con Z vertical y devuelve la referencia del proyecto editable. `family_delivery_get` recupera el resultado por identificador de entrega.
+
+`result_send` envía un STL, OBJ, GLB, FBX o 3MF disponible al proyecto de archivos indicado en `destination`. Devuelve la dirección y revisión del archivo. `project_get` conserva el recibo en `family_exports`.

@@ -1,3 +1,4 @@
+from base64 import b64decode
 from hashlib import sha256
 
 from phidias_hoard import mesh_exchange
@@ -93,3 +94,33 @@ def test_family_scan_preserves_dimensions_and_receipt(client, monkeypatch):
     assert call(client, "remodel_mesh", **request) == delivery
     assert call(client, "family_delivery_get", request_id="scan-1") == delivery
     assert calls == [(ref["uri"], "1")]
+
+
+def test_result_send_creates_an_openable_file_and_keeps_the_receipt(client, tmp_path, monkeypatch):
+    source = tmp_path / "lib" / "Torre" / "wall.obj"
+    project = call(client, "project_create", source=str(source))
+    pid = project["id"]
+    data = b"synthetic mesh" * 50_000
+    (client.svc.store.dir(pid) / "sculpt.stl").write_bytes(data)
+    client.svc.store.update(pid, results={"sculpt": {"triangles_total": 3}})
+    sent = bytearray()
+    keys = set()
+
+    def upload(app, tool, args, **kwargs):
+        assert (app, tool, args["project_id"]) == ("atlas", "atlas_file_upload", "demo")
+        keys.add(args["upload_id"])
+        if args["offset"] == len(sent):
+            sent.extend(b64decode(args["data"]))
+        response = {"written": len(sent)}
+        if len(sent) == args["size"]:
+            response["file"] = {"uri": "hoard://atlas/file/mesh", "revision": "1"}
+        return {"ok": True, "data": response}
+
+    monkeypatch.setattr(mesh_exchange, "call_tool", upload)
+    args = {"project_id": pid, "result": "sculpt", "destination": "hoard://atlas/project/demo"}
+    receipt = call(client, "result_send", **args)
+    assert receipt["uri"] == "hoard://atlas/file/mesh"
+    assert call(client, "result_send", **args) == receipt
+    assert len(keys) == 1 and sent == data
+    saved = call(client, "project_get", project_id=pid)["family_exports"]
+    assert saved["sculpt"][args["destination"]] == receipt

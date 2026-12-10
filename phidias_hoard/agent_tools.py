@@ -103,6 +103,11 @@ class DeliveryArgs(BaseModel):
     request_id: str
 
 
+class SendMeshArgs(ProjectId):
+    result: Literal["sculpt", "closed", "remodel", "asset", "split"]
+    destination: str = Field(description="Family address of the destination file project.")
+
+
 class CloseArgs(ProjectId):
     fill_interior: bool = Field(True, description="Fill sealed cavities remaining after remeshing.")
     bridge_gap_mm: float = Field(0, ge=0, le=20, description="Bridge nearby shells up to this gap in mm (0 keeps separate shells). / Une cuerpos cercanos hasta esta separación en mm (0 los deja separados).")
@@ -375,6 +380,10 @@ TOOLS: list[Tool] = [
          lambda s, a: mesh_exchange.receive_mesh(s, a.model_dump(exclude_none=True)), timeout_s=180),
     Tool("family_delivery_get", _d("Recover a mesh receipt by its request ID."), DeliveryArgs, ann(read_only=True),
          lambda s, a: mesh_exchange.receipt_for(s, a.request_id)),
+    Tool("result_send", _d("Send a mesh result directly to a family file project. Returns the new file address and keeps it with the result.",
+                           synonyms="enviar malla, enviar resultado a la familia"),
+         SendMeshArgs, ann(draft_safe=True, idempotent=True),
+         lambda s, a: mesh_exchange.send_result(s, a.project_id, a.result, a.destination), timeout_s=300),
     Tool("project_set", _d("Change a project's name, print size, detail, triangle budget, ground block or plinth.", synonyms="tamaño, detalle, peana"),
          SetArgs, ann(draft_safe=True, idempotent=True), _set),
     Tool("material_look", _d("See a material: its texture, its normal map and the height map its recipe would carve (a picture).",

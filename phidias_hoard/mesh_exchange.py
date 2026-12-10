@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -119,3 +121,49 @@ def receipt_for(svc, request_id: str) -> dict:
         if not project.get("variant_of") and receipt.get("request_id") == request_id:
             return delivery(project)
     return {"status": "missing", "request_id": request_id}
+
+
+EXPORT_FILES = {"sculpt": ("sculpt.stl",), "closed": ("closed.stl",),
+                "remodel": ("remodel/remodel.obj",), "asset": ("asset/asset.glb", "asset/asset.fbx"),
+                "split": ("pieces.3mf",)}
+
+
+def send_result(svc, pid: str, result: str, target: str) -> dict:
+    project_id = atlas_id(target, "project")
+    project = svc.store.get(pid)
+    root = svc.store.dir(pid)
+    candidates = (root / name for name in EXPORT_FILES.get(result, ()))
+    path = next((candidate for candidate in candidates if candidate.is_file()), None)
+    if path is None or result not in project.get("results", {}):
+        raise PhidiasError("not_found", "El resultado todavía no está disponible. / The result is not available yet.")
+    stem = re.sub(r'[<>:"/\\|?*]', " ", project["name"]).strip()[:100] or "Mesh"
+    name = f"{stem} - {result}{path.suffix}"
+    with path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        size = stream.seek(0, 2)
+        upload_id = hashlib.sha256(f"{pid}:{target}:{name}:{digest}".encode()).hexdigest()
+        stream.seek(0)
+        written = 0
+        while written < size:
+            data = base64.b64encode(stream.read(512 * 1024)).decode()
+            answer = call_tool("atlas", "atlas_file_upload",
+                               {"project_id": project_id, "upload_id": upload_id, "name": name,
+                                "size": size, "offset": written, "data": data}, timeout_s=30)
+            if not answer["ok"]:
+                raise PhidiasError("unavailable", "No se pudo enviar el archivo. / The file could not be sent.")
+            response = answer["data"]
+            if file := response.get("file"):
+                break
+            next_offset = response.get("written", 0)
+            if not written < next_offset < size:
+                raise PhidiasError("failed", "El destino no devolvió un archivo. / The destination did not return a file.")
+            written = next_offset
+            stream.seek(written)
+        else:
+            raise PhidiasError("failed", "El destino no devolvió un archivo. / The destination did not return a file.")
+    sent = {"uri": file["uri"], "revision": file["revision"], "name": name, "destination": target}
+    with svc.store._lock:
+        record = svc.store.get(pid)
+        record.setdefault("family_exports", {}).setdefault(result, {})[target] = sent
+        svc.store.save(record)
+    return sent
