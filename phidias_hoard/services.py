@@ -949,7 +949,7 @@ class Services:
     def _clear_asset(project: dict[str, Any], pdir: Path) -> None:
         if project.get("results", {}).pop("asset", None) is not None:
             shutil.rmtree(pdir / "asset", ignore_errors=True)
-            for stale in ("asset_P.npy", "asset_F.npy", "asset.bin", "asset.png"):
+            for stale in ("asset_P.npy", "asset_F.npy", "asset.bin", "asset.png", "asset_quality.png"):
                 (pdir / stale).unlink(missing_ok=True)
 
     def _do_asset(self, pid: str, say, spec: dict[str, Any]) -> dict[str, Any]:
@@ -978,6 +978,7 @@ class Services:
                 (folder / scratch).unlink(missing_ok=True)
             self._clear_asset(project, pdir)
             (pdir / "asset").mkdir(exist_ok=True)
+            (folder / "asset_quality.png").replace(pdir / "asset_quality.png")
             for artifact in folder.iterdir():
                 artifact.replace(pdir / "asset" / artifact.name)
         np.save(pdir / "asset_P.npy", LP.astype(np.float32))
@@ -993,7 +994,8 @@ class Services:
         return info
 
     def asset_file(self, pid: str, name: str) -> Path:
-        path = self.store.dir(pid) / "asset" / name
+        root = self.store.dir(pid)
+        path = root / name if name == "asset_quality.png" else root / "asset" / name
         if "asset" not in self.store.get(pid).get("results", {}) or path.name != name or not path.is_file():
             raise PhidiasError("not_found", "Ese archivo del asset todavía no existe.", "Lanza asset_start y espera a que acabe.")
         return path

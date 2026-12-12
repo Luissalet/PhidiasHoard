@@ -702,6 +702,34 @@ async function startJob(tool, options = {}) {
   } catch (err) { fail(err); }
 }
 
+function compareAsset(project, asset) {
+  const q = asset.quality;
+  const mm = (value) => value.toLocaleString(lang, { maximumFractionDigits: 5 }) + ' mm';
+  const source = asset.source === 'closed' ? t('Sólido cerrado') : t('Esculpido');
+  const metrics = (direction, row) => el('div', { class: 'surface-reading' },
+    el('strong', { text: direction }), el('span', { text: t('Media') + ' · ' + mm(row.mean_mm) }),
+    el('span', { text: 'P95 · ' + mm(row.p95_mm) }),
+    el('span', { text: t('Máximo') + ' · ' + mm(row.max_mm) }),
+    el('small', { text: t('Muestras') + ' · ' + nf.format(row.samples) }),
+    el('small', { text: t('Pico X, Y, Z') + ' · ' + row.peak_xyz_mm.map(mm).join(' / ') }));
+  const title = t('Comparar superficies');
+  const url = '/api/projects/' + project.id + '/asset/asset_quality.png';
+  const axes = q.delta_mm.map((v, i) => 'XYZ'[i] + ' ' + (v > 0 ? '+' : '') + mm(v));
+  const uv = q.uv;
+  const content = el('div', { class: 'surface-report' },
+    el('div', { class: 'surface-data' },
+      el('strong', { text: 'A · ' + source + '   /   B · ' + t('Malla ligera') }),
+      el('p', { text: t('Distancia a la superficie más cercana antes de hornear y escalar. Las muestras pueden omitir detalles pequeños.') }),
+      metrics('A → B', q.high_to_low), metrics('B → A', q.low_to_high),
+      el('strong', { text: t('Cambio de tamaño') }), el('p', { text: axes.join(' · ') }),
+      el('strong', { text: 'UV · ' + nf.format(uv.triangles) + ' ' + t('triángulos') }),
+      el('span', { class: uv.outside || uv.degenerate || uv.invalid ? 'surface-warn' : '',
+        text: t('Fuera') + ' ' + uv.outside + ' · ' + t('Sin área') + ' ' + uv.degenerate + ' · ' + t('Inválidos') + ' ' + uv.invalid }),
+      el('a', { class: 'btn small', href: url, text: t('Descargar mapa PNG') })),
+    el('img', { class: 'sheet', src: url, alt: t('Distancias en tres proyecciones. Los círculos marcan los máximos.') }));
+  return modal({ title, body: content, wide: true });
+}
+
 function drawAssetFiles(p, r) {
   const card = $('asset-card');
   card.hidden = !p || !r.asset;
@@ -709,6 +737,8 @@ function drawAssetFiles(p, r) {
   const labels = { 'asset.glb': 'glTF (.glb)', 'asset.fbx': 'FBX', 'asset_normal.png': 'Mapa de normales', 'asset_ao.png': 'Mapa de oclusión' };
   $('asset-files').replaceChildren(...(r.asset.files || []).filter((name) => Object.hasOwn(labels, name)).map((name) =>
     el('a', { class: 'btn small', href: `/api/projects/${p.id}/asset/${encodeURIComponent(name)}`, text: t(labels[name]) })));
+  if (r.asset.quality) $('asset-files').prepend(el('button', { type: 'button', class: 'btn small',
+    text: t('Comparar superficies'), onclick: () => compareAsset(p, r.asset) }));
 }
 
 async function startAsset() {

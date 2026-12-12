@@ -42,6 +42,16 @@ textarea.input { height: auto; padding: 8px; resize: vertical; font: 13px/1.4 va
 .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
 .row { display: flex; gap: 6px; }
 #asset-files { flex-wrap: wrap; }
+.surface-report { display: grid; grid-template-columns: minmax(330px,1fr) minmax(0,2fr); gap: 18px; align-items: center; }
+.surface-data,.surface-reading { display: grid; gap: 8px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.surface-reading { padding: 11px; background: var(--hoard-sunken); border-radius: 8px; font-variant-numeric: tabular-nums; }
+.surface-reading strong { color: var(--hoard-accent); }
+.surface-reading small { color: var(--hoard-text-muted); font-size: 12px; }
+.surface-warn { color: var(--hoard-warning); }
+@media (max-width: 790px) {
+  .surface-report { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .surface-report img { grid-row: 1; }
+}
 .list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-bottom: 64px; }
 .group { margin-top: 8px; font: 600 12px var(--hoard-font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--hoard-text-dim); padding: 2px 4px; }
 .item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--hoard-radius); border: 1px solid transparent; background: none; text-align: left; cursor: pointer; width: 100%; }

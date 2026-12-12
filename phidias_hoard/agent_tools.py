@@ -335,6 +335,14 @@ def _material_look(svc: Services, a: MaterialLookArgs) -> dict[str, Any]:
             "_image": _img(svc.material_sheet(a.project_id, a.material, a.recipe))}
 
 
+def _asset_quality(svc: Services, a: ProjectId) -> dict[str, Any]:
+    path = svc.asset_file(a.project_id, "asset_quality.png")
+    asset = svc.store.get(a.project_id)["results"]["asset"]
+    return {"project_id": a.project_id, "source": asset["source"], "quality": asset["quality"],
+            "map": "A = source, B = reduced. From left to right XZ, XY and YZ. Millimetres before export scaling.",
+            "_image": _img(path.read_bytes())}
+
+
 def _look(svc: Services, a: LookArgs) -> dict[str, Any]:
     data = svc.look(a.project_id, a.result, a.view, a.yaw, a.pitch, a.size, a.region, a.compare, a.wire)
     return {"project_id": a.project_id, "result": a.result, "view": a.view, "_image": _img(data)}
@@ -413,6 +421,10 @@ TOOLS: list[Tool] = [
     Tool("split_start", _d("Cut the watertight solid into two printable parts. Set the plane and optional mating pegs. Returns a job id.",
                            synonyms="partir malla, dividir para imprimir, encajes"),
          SplitArgs, ann(draft_safe=True), lambda s, a: s.start_split(a.project_id, a.model_dump(exclude={"project_id"}))),
+    Tool("asset_quality", _d("Inspect sampled distances in both directions, scale changes and UV problems on a prepared game asset.",
+                             "The map and statistics are in source millimetres before baking. Not an exhaustive surface bound.",
+                             "comparar mallas, pérdida de relieve, desviación"),
+         ProjectId, ann(read_only=True), _asset_quality, capped=False),
     Tool("asset_start", _d("Turn the high-resolution result into a game asset with Blender: retopology to a clean low-poly mesh, automatic UVs, a tangent-space normal map "
                            "and an ambient-occlusion map baked from the high mesh, and glTF (.glb) and FBX files in metres with the base on the floor. Returns a job id.",
                            "Needs a sculpt (and the closed solid for the cleanest bake). The result is in result asset: model_look draws it, result_export writes the folder.",

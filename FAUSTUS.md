@@ -117,6 +117,12 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
   and `asset_normal.png`, `asset_ao.png` (`formats` picks glb/fbx). Longest side `size_m` metres (default 1), base at
   z = 0, centred. The report has faces, quads, triangles, method, UV coverage, occlusion range and `size_m`. `model_look`
   with `result: asset` draws it; `result_export` with `result: asset` copies the files into a `<name> asset` folder.
+  `asset_quality` returns the comparison PNG and the figures in `results.asset.quality`. Before baking, Blender
+  samples up to 8192 vertices plus 8192 points distributed by triangle area in each direction and measures
+  the distance to the nearest point on the other surface. A is the source and B is the reduced mesh. The map
+  and mean, 95th percentile, peak coordinates, maximum and size changes use source millimetres before scaling.
+  These estimates can miss small features. UV counts flag collapsed, invalid and out-of-range triangles.
+  `GET /api/projects/{pid}/asset/asset_quality.png` downloads the comparison separately from the game files.
   A new sculpt (or a new close, when the asset came from it) discards the asset. The studio has the Asset de juego view,
   the Preparar asset form and the downloads.
 - Look at any result (`model_look`): `before`, `sculpt`, `closed` or `asset`; named views or any yaw/pitch; `region`

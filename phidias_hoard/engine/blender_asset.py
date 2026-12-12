@@ -15,6 +15,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_quality
+
 root = Path(sys.argv[sys.argv.index("--") + 1])
 spec = json.loads((root / "job.json").read_text(encoding="utf-8"))
 report = {"notes": []}
@@ -127,6 +130,12 @@ tri_vertices = np.zeros(len(low.data.loop_triangles) * 3, dtype=np.int64)
 low.data.loop_triangles.foreach_get("vertices", tri_vertices)
 np.save(root / "low_P.npy", points.reshape(-1, 3).astype(np.float32))
 np.save(root / "low_F.npy", tri_vertices.reshape(-1, 3).astype(np.int32))
+
+# The two objects still share the source frame, before the export scale and ground alignment.
+bpy.context.view_layer.update()
+report["quality"] = asset_quality.measure(high, low, bpy.context.evaluated_depsgraph_get(),
+                                          uv[tri_loops.reshape(-1, 3)], root)
+say("surface distances and UV checks complete")
 
 # ------------------------------------------------------------------ bake
 scene = bpy.context.scene

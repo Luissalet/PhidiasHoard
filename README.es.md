@@ -92,6 +92,10 @@ milímetros.
   tangente y otro de oclusión ambiental. Elige el esculpido o el sólido cerrado como origen, el número de caras
   objetivo, la resolución, las muestras de oclusión y el tamaño. Exporta GLB (con ambos mapas), FBX o los dos, en
   metros y con la base en el suelo. Los mapas también se guardan en PNG.
+  En **Comparar superficies** consulta la distancia en ambos sentidos entre el origen (A) y la malla ligera (B),
+  la variación de tamaño por eje y los triángulos con UV inválidas, sin área o fuera de cuadro. El mapa de
+  comparación descargable usa milímetros antes de escalar para el juego. Los círculos marcan las mayores
+  distancias medidas. Los detalles pequeños pueden quedar entre muestras.
 - **Vista 3D e imágenes**: consulta el original, el remodelado, el esculpido, el sólido cerrado y el asset de juego
   en el navegador. `model_look` devuelve una imagen sombreada a partir de la geometría, desde el ángulo que elijas,
   ampliada sobre un punto o junto al original.

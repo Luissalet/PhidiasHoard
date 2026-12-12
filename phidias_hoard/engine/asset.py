@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import export
+from . import asset_quality, export
 
 SCRIPT = Path(__file__).with_name("blender_asset.py")
 FORMATS = ("glb", "fbx")
@@ -35,5 +35,6 @@ def create(P: np.ndarray, F: np.ndarray, spec: dict, folder: Path, blender: str,
         detail = "\n".join((run.stderr + "\n" + run.stdout).strip().splitlines()[-12:])
         raise RuntimeError(f"Blender no pudo preparar el asset.\n{detail}")
     report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    asset_quality.plot(folder, report["quality"])
     report["spec"] = {k: spec[k] for k in ("target_faces", "method", "texture_px", "ao_samples", "size_m", "formats", "cage_pct", "uv_angle")}
     return report

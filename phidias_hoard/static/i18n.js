@@ -2,6 +2,13 @@ const requested = new URLSearchParams(location.search).get('lang') || navigator.
 export const lang = /^en\b/i.test(requested) ? 'en' : 'es';
 
 const english = {
+  'Comparar superficies': 'Compare surfaces',
+  'Malla ligera': 'Reduced mesh',
+  'Distancia a la superficie más cercana antes de hornear y escalar. Las muestras pueden omitir detalles pequeños.': 'Distance to the nearest surface before baking and scaling. Samples can miss small details.',
+  'Distancias en tres proyecciones. Los círculos marcan los máximos.': 'Distances in three projections. Circles mark the peaks.',
+  'Media': 'Mean', 'Máximo': 'Maximum', 'Muestras': 'Samples', 'Pico X, Y, Z': 'Peak X, Y, Z',
+  'Cambio de tamaño': 'Size change', 'triángulos': 'triangles', 'Fuera': 'Outside', 'Sin área': 'No area',
+  'Inválidos': 'Invalid', 'Descargar mapa PNG': 'Download PNG map',
   'Ajustes': 'Settings',
   'Importar de la familia': 'Import from the family',
   'Importar': 'Import',

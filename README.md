@@ -85,6 +85,10 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
   an ambient-occlusion map. Choose the sculpt or closed solid as the source, the target face count, map resolution,
   occlusion samples and size. Export GLB (both maps included), FBX or both, in metres with the base on the floor.
   The maps are also saved as PNG.
+  In **Compare surfaces**, inspect distances in both directions between the source (A) and the reduced mesh (B),
+  changes in dimensions and triangles with invalid, collapsed or out-of-range UVs. The downloadable comparison
+  map uses millimetres before the game export scale. Its circles mark the largest sampled distances. Small details
+  can fall between samples.
 - **3D view and pictures**: view the original, remodel, sculpt, closed solid and game asset in the browser.
   `model_look` returns a picture shaded from the geometry, from a chosen angle, zoomed on a spot or alongside the
   original.
