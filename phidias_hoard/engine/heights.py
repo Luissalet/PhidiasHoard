@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 from scipy import ndimage
 
-RECIPES = ("auto", "normal", "lines", "relief", "steps", "flat", "drop")
+RECIPES = ("auto", "normal", "lines", "relief", "steps", "flat", "crown", "drop")
 TARGET = 512          # small textures are enlarged to about this many pixels a side
 MAX_SIDE = 2048       # big ones are reduced to this
 

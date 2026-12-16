@@ -382,14 +382,14 @@ def test_cutout_removes_the_transparent_part_and_gives_the_rest_thickness(tmp_pa
     a[:, :8] = (60, 140, 60, 255)
     a[4:8, 2:6, :3] = (20, 60, 20)
     Image.fromarray(a).save(tmp_path / "leaf.png")
-    (tmp_path / "card.mtl").write_text("newmtl leaf\nmap_Kd leaf.png\n")
+    (tmp_path / "card.mtl").write_text("newmtl fence\nmap_Kd leaf.png\n")
     (tmp_path / "card.obj").write_text("mtllib card.mtl\nv 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n"
-                                       "usemtl leaf\nf 1/1 2/2 3/3\nf 1/1 3/3 4/4\n")
+                                       "usemtl fence\nf 1/1 2/2 3/3\nf 1/1 3/3 4/4\n")
     scene = meshio.load_model(tmp_path / "card.obj")
     guess = recipes.guess(scene.materials[0], 0.4)
     assert guess["cutout"] is True
     st = S.SculptSettings(size_mm=40, min_edge_mm=0.5, ground=False, sheet_mm=1.0)
-    out = S.sculpt(scene, {"leaf": S.MaterialRecipe.from_dict(guess)}, st)
+    out = S.sculpt(scene, {"fence": S.MaterialRecipe.from_dict(guess)}, st)
     assert out.P[:, 0].max() < 22.0                           # the see-through half is gone (the card was 40 mm wide)
     assert out.info["sheet_triangles"] > 100
     assert S.open_edges(out.F, len(out.P)) == 0               # front, back and rim: a closed sheet

@@ -80,8 +80,14 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
   - Baked atlases are recognised (a texture on a secondary UV set, or a big picture mostly empty with every UV inside
     it) and never read as tiling textures.
 - Show a material (`material_look`): texture, normal map and the height map a recipe would carve.
-- Recipes (`material_set`; `"*"` = every material): `normal`, `relief`, `depth`, `lines`, `steps`, `flat`, `drop`, `auto`;
+- Recipes (`material_set`; `"*"` = every material): `normal`, `relief`, `depth`, `lines`, `steps`, `flat`, `crown`, `drop`, `auto`;
   `depth_mm`, `invert`, `smooth`, `cutout`, `steps` (edges per tile, 0 = counted from the texture).
+- Solid crowns (`crown`, `engine/foliage.py`): leaves drawn on flat or crossed sheets. Groups the sheets that stand
+  around one axis into a crown, reads from their painted part how far it reaches in every direction at every height
+  (directions no sheet shows are filled from their neighbours), fills that volume and takes its closed surface, with
+  leaf-sized bumps `depth_mm` deep. It is the first guess for see-through materials named like leaves, trees or bushes.
+  `results.sculpt.crowns` gives volume, size and open or non-manifold edges, and `held` false for a crown that no
+  other part reaches.
 - Estimated relief (`depth`) uses the local model folder `depth_model` and optional `depth_python` for Torch and
   Transformers. It runs on CPU and saves the estimated map in the project's `depth-maps` folder.
 - Added detail (`material_set` with `enrich: {pattern, size_mm, depth_mm}`, `no_enrich` removes it): rock, cracks,
@@ -145,7 +151,7 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
 - Read FBX, `.blend`, `.smd` or engine-native formats (they have to be converted to one of the four formats).
 - Invent relief a texture does not hold: plain colours stay flat; a baked atlas without normal maps gives coarser
   relief than the original textures would.
-- Turn foliage cards into volumes (they stay sheets with thickness) or rebuild the inside of buildings.
+- Rebuild the inside of buildings. Solid crowns are for the sculpt: the remodel by pieces keeps the sheets.
 - Keep detail finer than the voxel size in the watertight solid.
 - Recognise stairs by shape: the steps recipe is chosen by material name, by the model or by hand.
 - Direct a sculpt without a reachable vision model.

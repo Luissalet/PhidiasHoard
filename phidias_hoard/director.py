@@ -17,11 +17,11 @@ from PIL import Image, ImageDraw
 from .engine import patterns, preview, recipes
 from .engine import sculpt as sculpting
 
-RECIPES = ("normal", "relief", "lines", "steps", "flat", "drop")
+RECIPES = ("normal", "relief", "lines", "steps", "flat", "crown", "drop")
 
 SYSTEM = """You direct the sculpting of low-poly video-game scenery into a detailed model for 3D printing.
 The game only draws relief in its textures; the sculptor carves it into the mesh. Each material has:
-- recipe: normal (relief from its normal map; only when has_normal_map), relief (dark lines carved plus soft bumps from light and shade), lines (only the dark lines: joints, cracks, flutes), steps (a ramp whose texture draws stair steps becomes real steps), flat (leave smooth: water, glass, skin of a plain colour, things that must stay clean), drop (remove: shadow planes, light shafts, flames, glows, fog, sky).
+- recipe: normal (relief from its normal map; only when has_normal_map), relief (dark lines carved plus soft bumps from light and shade), lines (only the dark lines: joints, cracks, flutes), steps (a ramp whose texture draws stair steps becomes real steps), flat (leave smooth: water, glass, skin of a plain colour, things that must stay clean), crown (tree crowns and bushes drawn on flat or crossed sheets with transparency: they become solid, closed volumes that print; not for grass, fences or trunks), drop (remove: shadow planes, light shafts, flames, glows, fog, sky).
 - depth_mm: depth of that relief on the print (0.2 subtle, 0.5 normal, 0.9 strong). Stone joints and roof tiles deserve more; fine ornament less.
 - cutout: true cuts away what the texture leaves transparent (fences, railings, leaves, tree cards, grilles).
 - enrich: optional sculpted detail the texture does NOT hold, laid by real size: {"pattern": one of rock, cracks, cobble, bricks, planks, tiles, bark, ripples, flutes, carved_wood, scales, moss, "size_mm": size of one feature on the print (1-6; flutes follow the shaft, tiles follow the slope), "depth_mm": 0.1-0.6}. Use it where the texture is plain or too poor for what the surface is (bare rock, cliffs, tree trunks, sand, old stone that should be cracked), and to add wear to stone. Do not put it on surfaces whose texture already draws that same thing well, on water, or on anything that should stay smooth. null for none.

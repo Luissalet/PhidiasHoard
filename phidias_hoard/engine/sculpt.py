@@ -8,7 +8,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
-from . import heights, patterns, surface
+from . import foliage, heights, patterns, surface
 from .meshio import Scene
 from .refine import edge_ids, refine
 
@@ -22,7 +22,7 @@ def clean_enrich(e: Any) -> Optional[dict]:
 
 @dataclass
 class MaterialRecipe:
-    recipe: str = "auto"         # auto, normal, lines, relief, flat, drop
+    recipe: str = "auto"         # auto, normal, lines, relief, depth, steps, flat, crown, drop
     depth_mm: float = 0.6        # how far the deepest relief goes at print size
     invert: bool = False
     smooth: float = 0.0
@@ -138,13 +138,18 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
     alphas: dict[int, tuple[np.ndarray, heights.RangePyramid]] = {}
     stairs: dict[int, dict[str, tuple[int, float]]] = {}
     enrich: dict[int, dict] = {}
+    crowns: dict[int, np.ndarray] = {}                     # leaves drawn on crossed sheets: what their texture paints
     for i, mat in enumerate(scene.materials):
         r = recipes.get(mat.name) or MaterialRecipe()
         if r.recipe != "drop" and r.enrich and r.enrich["depth_mm"] > 0:
             enrich[i] = r.enrich
+        if r.recipe == "crown":
+            painted = mat.albedo is not None and mat.albedo.shape[2] == 4
+            crowns[i] = heights._enlarge((mat.albedo[..., 3] >= 128).astype(np.float32), soften=0.3) if painted else np.ones((2, 2), np.float32)
+            enrich.pop(i, None)
         if r.recipe == "drop":
             drop[i] = True
-        elif r.cutout and mat.albedo is not None and mat.albedo.shape[2] == 4 and int(mat.albedo[..., 3].min()) < 128:
+        elif r.recipe != "crown" and r.cutout and mat.albedo is not None and mat.albedo.shape[2] == 4 and int(mat.albedo[..., 3].min()) < 128:
             alpha = heights._enlarge((mat.albedo[..., 3] >= 128).astype(np.float32), soften=0.3)
             alphas[i] = (alpha, heights.RangePyramid(alpha))
         if r.recipe == "steps" and mat.albedo is not None:
@@ -156,7 +161,7 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
                 stairs[i] = pattern
             maps.append(None); pyramids.append(None)
             continue
-        if r.recipe in ("drop", "flat", "steps") or r.depth_mm <= 0:
+        if r.recipe in ("drop", "flat", "steps", "crown") or r.depth_mm <= 0:
             maps.append(None); pyramids.append(None)
             continue
         if r.recipe in ("auto", "normal") and heights.has_normal_detail(mat.normal):
@@ -177,6 +182,11 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
     if drop.any():
         keep = ~drop[M]
         F, UV, M = F[keep], UV[keep], M[keep]
+
+    cards = np.isin(M, list(crowns)) if crowns else np.zeros(len(F), bool)
+    card_mesh = (P, F[cards], UV[cards], M[cards])
+    if cards.any():
+        F, UV, M = F[~cards], UV[~cards], M[~cards]
 
     say("suelo", 0.06)
     ground0 = find_ground(P, F, max(settings.size_mm / 400.0, 0.2)) if settings.ground and len(F) else np.zeros(len(F), bool)
@@ -215,8 +225,11 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
 
     say("refinando", 0.1)
     edge = settings.min_edge_mm                           # the budget is shared out inside refine, longest edges first
-    P, F, UV, parent, info = refine(P, F, UV, needs, edge, max_faces=settings.max_faces,
-                                    progress=lambda i, n: say("refinando", min(0.1 + 0.05 * i, 0.7)))
+    if len(F):
+        P, F, UV, parent, info = refine(P, F, UV, needs, edge, max_faces=settings.max_faces,
+                                        progress=lambda i, n: say("refinando", min(0.1 + 0.05 * i, 0.7)))
+    else:
+        parent, info = np.zeros(0, np.int64), {"stopped": "done"}
     if info["stopped"] == "budget" and len(F):               # what the budget really reached: the longest edge left to cut
         want = needs(P, F, UV, parent)
         if want.any():
@@ -320,6 +333,20 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
             M = np.concatenate([M, np.full(len(back_tris), M[sheet][0], M.dtype)])
             ground = np.concatenate([ground, np.zeros(len(back_tris), bool)])
             sheets = int(sheet.sum())
+    if cards.any():
+        say("dando volumen a las copas", 0.82)
+        voxel = max(settings.min_edge_mm, settings.size_mm / 400.0)
+        relief = max(recipes[scene.materials[i].name].depth_mm for i in crowns)
+        crown_p, crown_f, report = foliage.solidify(*card_mesh, crowns, voxel=voxel, leaf_depth=relief, rest=P,
+                                                   max_faces=max(settings.max_faces // 2, 20_000))
+        if len(crown_f):
+            owner = np.bincount(card_mesh[3]).argmax()
+            report.update(foliage.topology(crown_p, crown_f))
+            F = np.concatenate([F, crown_f + len(P)]).astype(np.int32)
+            P = np.concatenate([P, crown_p])
+            M = np.concatenate([M, np.full(len(crown_f), owner, M.dtype)])
+            ground = np.concatenate([ground, np.zeros(len(crown_f), bool)])
+        info["crowns"] = report
     say("esculpido", 0.85)
     info.update({"edge_mm": round(edge, 3), "edge_asked_mm": settings.min_edge_mm, "triangles": int(len(F)), "points": int(len(P)), "scale_mm_per_unit": scale,
                  "size_mm": [round(float(v), 2) for v in (P.max(0) - P.min(0))] if len(P) else [0, 0, 0],

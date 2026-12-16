@@ -56,7 +56,10 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
   - *Lines only*, *flat* (water, glass, plain colours) and *remove* (shadow planes, flames, glows).
   - *Steps*: a ramp whose texture draws steps becomes real steps, with level treads and risers, as many as the
     texture draws (or the number you give).
-  - *Cut out by transparency*: fences, railings, leaves and tree cards lose what the texture leaves see-through and
+  - *Solid crown*: trees and bushes drawn on flat or crossed sheets become closed volumes with the outline of their
+    sheets and leaf-sized bumps. The result gives their volume, says whether they are closed and which ones nothing
+    holds up.
+  - *Cut out by transparency*: fences, railings, grass and grilles lose what the texture leaves see-through and
     the remaining sheets can be thickened for printing.
   - Depth in millimetres, inversion and smoothing per material where the recipe supports them. The material
     preview shows the texture, normal map and the recipe's estimated height map.

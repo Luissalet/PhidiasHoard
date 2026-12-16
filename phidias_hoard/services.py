@@ -445,7 +445,7 @@ class Services:
                                            "Materiales: " + ", ".join(list(project["materials"])[:40]))
                     cur = project["materials"][target]
                     if "recipe" in change and change["recipe"] is not None:
-                        if change["recipe"] not in ("auto", "normal", "lines", "relief", "depth", "steps", "flat", "drop"):
+                        if change["recipe"] not in ("auto", "normal", "lines", "relief", "depth", "steps", "flat", "crown", "drop"):
                             raise PhidiasError("invalid", "recipe debe ser auto, normal, lines, relief, depth, steps, flat o drop.")
                         cur["recipe"] = change["recipe"]
                         cur["why"] = ""
@@ -550,7 +550,7 @@ class Services:
             out["_textures"] = {}                          # what each texture draws, as height steps to model into the faces
             for name, info in project["materials"].items():
                 mat = scene.materials[info["index"]]
-                if info.get("recipe") in ("flat", "drop") or mat.atlas:
+                if info.get("recipe") in ("flat", "crown", "drop") or mat.atlas:
                     continue
                 lv = heights.texel_levels(mat.albedo)
                 if lv is not None:

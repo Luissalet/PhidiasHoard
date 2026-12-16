@@ -61,7 +61,10 @@ milímetros.
   - *Solo líneas*, *liso* (agua, cristal, colores planos) y *quitar* (planos de sombra, llamas, brillos).
   - *Escalones*: una rampa cuya textura dibuja escalones pasa a tener escalones de verdad, con huellas planas y
     contrahuellas, tantos como dibuja la textura (o el número que le des).
-  - *Recortar por transparencia*: vallas, barandillas, hojas y árboles en plano pierden lo que la textura deja
+  - *Copa con volumen*: los árboles y arbustos dibujados en láminas planas o cruzadas pasan a ser volúmenes cerrados
+    con el contorno de sus láminas y bultos del tamaño de las hojas. El resultado da su volumen, dice si están
+    cerrados y cuáles no sujeta nada.
+  - *Recortar por transparencia*: vallas, barandillas, hierba y celosías pierden lo que la textura deja
     transparente. Las láminas restantes pueden recibir grosor para imprimirlas.
   - Profundidad en milímetros, inversión y suavizado por material según la receta. La vista previa del material
     muestra la textura, el mapa de normales y el mapa de alturas estimado de la receta.

@@ -10,7 +10,7 @@ translateStatic();
 const call = (name, args = {}) => api('/api/ui/call', { method: 'POST', body: { name, arguments: args } });
 const state = { project: null, which: 'before', library: null, projects: [], poll: null, loaded: '' };
 const RECIPES = [['auto', 'Automática'], ['normal', 'Mapa de normales'], ['relief', 'Relieve'], ['depth', 'Relieve estimado'],
-  ['lines', 'Solo líneas'], ['steps', 'Escalones'], ['flat', 'Liso'], ['drop', 'Quitar']];
+  ['lines', 'Solo líneas'], ['steps', 'Escalones'], ['flat', 'Liso'], ['crown', 'Copa con volumen'], ['drop', 'Quitar']];
 const PATTERNS = [['', 'Sin detalle añadido'], ['rock', 'Roca'], ['cracks', 'Grietas'], ['cobble', 'Adoquines'],
   ['bricks', 'Ladrillo'], ['planks', 'Tablas'], ['tiles', 'Tejas'], ['bark', 'Corteza'], ['ripples', 'Ondas'],
   ['flutes', 'Estrías de columna'], ['carved_wood', 'Madera tallada'], ['scales', 'Escamas'], ['moss', 'Musgo']];
@@ -485,6 +485,11 @@ function drawResult() {
       ? t(' (solicitado: ${n} mm)', { n: nf.format(r.edge_asked_mm) }) : '')));
   bar.append(el('span', { class: r.open_edges ? 'warn' : 'ok', text: r.open_edges
     ? t('${n} bordes abiertos', { n: nf.format(r.open_edges) }) : t('Malla cerrada') }));
+  if (r.crowns?.crowns) {
+    const loose = r.crowns.items.filter((c) => !c.held).length;
+    bar.append(el('span', { class: r.crowns.closed ? 'ok' : 'warn', text: t(r.crowns.crowns === 1 ? '1 copa con volumen · ${v} mm³' : '${n} copas con volumen · ${v} mm³', { n: nf.format(r.crowns.crowns), v: nf.format(Math.round(r.crowns.volume_mm3)) }) }));
+    if (loose) bar.append(el('span', { class: 'warn', text: t('${n} copas sin nada que las sujete', { n: nf.format(loose) }) }));
+  }
   if (r.cavities_filled) bar.append(el('span', { text: t(r.cavities_filled === 1
     ? 'Una cavidad rellenada' : '${n} cavidades rellenadas', { n: nf.format(r.cavities_filled) }) }));
   bar.append(el('span', { text: `${human(r.file_bytes)} · ${r.seconds} s` }));

@@ -14,6 +14,9 @@ from .meshio import Material
 # planes games use for light and atmosphere: they are not part of the place
 _DROP = re.compile(r"(^|[_\-. ])(h_)?(kage|shadow|flame|fire|sparks?|overlay|glow|light|fog|mist|cloud|sky|lens|flare|godray|reflect)", re.I)
 _STEPS = re.compile(r"(stair|staire|steps?($|[_\-. 0-9])|kaidan|escal)", re.I)
+# leaves on sheets: crowns and bushes (grass stays a cut-out: its blades are the shape)
+_LEAVES = re.compile(r"(lea(f|ves)|foliage|happa|konoha|ha_?\d|crown|canopy|bush|shigemi|hoja|copa|(^|[_\-. ])(tree|ki|jumoku)([_\-. 0-9]|$))", re.I)
+_BARK = re.compile(r"(trunk|bark|stem|miki|tronco|branch|eda)", re.I)
 _FLAT = re.compile(r"(water|mizu|sea|umi|lava|magma|glass|mirror)", re.I)
 
 
@@ -50,6 +53,8 @@ def guess(mat: Material, depth_mm: float) -> dict[str, Any]:
     else:
         recipe, why = "relief", "dibujo de la textura"
     cutout = recipe != "drop" and not mat.atlas and 0.02 < info["transparent"] < 0.98
+    if cutout and _LEAVES.search(mat.name) and not _BARK.search(mat.name) and info["transparent"] > 0.1:
+        return {"recipe": "crown", "depth_mm": float(depth_mm), "invert": False, "smooth": 0.0, "cutout": False, "why": "hojas en láminas: copa con volumen"}
     if cutout:
         why = (why + ", recortado por su transparencia").lstrip(", ")
     return {"recipe": recipe, "depth_mm": float(depth_mm), "invert": False, "smooth": 0.0, "cutout": cutout, "why": why}
@@ -66,7 +71,7 @@ def sheet(mat: Material, recipe: str, invert: bool = False, smooth: float = 0.0,
         img = Image.fromarray(arr[..., :3] if arr.ndim == 3 else arr).convert("RGB")
         return np.asarray(img.resize((side, side), Image.NEAREST if max(img.size) < side else Image.BILINEAR))
 
-    if recipe in ("flat", "drop"):
+    if recipe in ("flat", "drop", "crown"):
         h = np.zeros((4, 4), np.float32)
     elif recipe == "steps" and mat.albedo is not None:      # the saw-tooth the ramp will follow, along the axis found
         pattern = heights.step_pattern(mat.albedo)
