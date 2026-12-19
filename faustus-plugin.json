@@ -24,6 +24,7 @@
     "added-detail-patterns"
   ],
   "x-family": {
+    "link_check": {"health_tool": "phidias_link_health"},
     "open": [
       {"uri": "hoard://phidias/project/{id}", "path": "/#/project/{id}"},
       {"uri": "hoard://phidias/export/{id}", "path": "/#/project/{id}"},

@@ -348,7 +348,12 @@ def _look(svc: Services, a: LookArgs) -> dict[str, Any]:
     return {"project_id": a.project_id, "result": a.result, "view": a.view, "_image": _img(data)}
 
 
+LINK_HEALTH = "phidias_link_health"
+
 TOOLS: list[Tool] = [
+    Tool(LINK_HEALTH, _d("Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+                         synonyms="sonda HTTP, salud del enlace"),
+         Empty, ann(read_only=True), lambda svc, args: {"ok": True, "app": "phidias", "status": "ready"}),
     Tool("status", _d("What Phidias has: projects, library folders, whether Blender is available and the jobs running.", synonyms="estado"),
          Empty, ann(read_only=True), lambda s, a: s.status()),
     Tool("library_scan", _d("List the game models found in the library folders (and inside their zips), with the project already made from each.",

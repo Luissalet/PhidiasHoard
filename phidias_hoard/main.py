@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from . import APP_ID, SERVICE, __version__, family_related
 from .api import ROUTERS
+from .api.agent import route_link_health
 from .api.agent import SHELF
 from .config import Config
 from .errors import PhidiasError
@@ -45,6 +46,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     app.state.config = config
     SHELF._data_dir = config.data_dir
     family.configure(APP_ID, str(config.data_dir), token_file=str(config.token_path))
+    app.middleware("http")(route_link_health)
     install_guard(app, port_getter=lambda: config.port, allowed_env="PHIDIAS_ALLOWED_HOSTS", allowed_hosts=config.allowed_hosts)
     install_error_handlers(app)
 

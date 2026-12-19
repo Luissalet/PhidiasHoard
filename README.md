@@ -208,3 +208,5 @@ or specify an existing Python with Torch and Transformers in **Ajustes**. `PHIDI
 ## Licence
 
 MIT, see `LICENSE`. Third-party notices are in `THIRD_PARTY_NOTICES.md`.
+
+The read-only `phidias_link_health` tool returns the app ID and its HTTP status with an authenticated, argument-free call without consulting project files or rendering engines.

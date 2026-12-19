@@ -217,3 +217,5 @@ La inferencia se ejecuta en el PC por CPU.
 ## Licencia
 
 MIT, ver `LICENSE`. Los avisos de terceros están en `THIRD_PARTY_NOTICES.md`.
+
+La sonda de solo lectura `phidias_link_health` admite una llamada HTTP autenticada sin argumentos y devuelve el ID y el estado de la app sin consultar proyectos ni motores de renderizado.
