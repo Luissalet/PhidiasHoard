@@ -161,12 +161,26 @@ la geometría de origen y deja las piezas separadas y las intersecciones entre c
 
 ## Arrancar
 
-Usa Python 3.11 o posterior. Desde el directorio del proyecto en Windows:
+Usa Python 3.11 o posterior.
 
-```
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/PhidiasHoard.git
+cd PhidiasHoard
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m phidias_hoard
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m phidias_hoard   # http://127.0.0.1:5251
+```
+
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/PhidiasHoard.git
+cd PhidiasHoard
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m phidias_hoard   # http://127.0.0.1:5251
 ```
 
 Abre http://127.0.0.1:5251 para acceder al estudio en castellano. El lanzador muestra la dirección efectiva y deja

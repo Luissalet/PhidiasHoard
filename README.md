@@ -154,12 +154,26 @@ pieces alone. It follows the source geometry and leaves separate parts and inter
 
 ## Run
 
-Use Python 3.11 or later. From the project directory on Windows:
+Use Python 3.11 or later.
 
-```
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/PhidiasHoard.git
+cd PhidiasHoard
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m phidias_hoard
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m phidias_hoard   # http://127.0.0.1:5251
+```
+
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/PhidiasHoard.git
+cd PhidiasHoard
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m phidias_hoard   # http://127.0.0.1:5251
 ```
 
 Open http://127.0.0.1:5251 for the studio in Spanish. The launcher prints the actual address and leaves the
