@@ -84,7 +84,8 @@ class Services:
     def health(self) -> dict[str, Any]:
         projects = len(self.store.list())
         with self._lock:
-            return {"projects": projects, "jobs_running": sum(1 for j in self.jobs.values() if j["state"] == "running")}
+            return {"projects": projects, "jobs_running": sum(1 for j in self.jobs.values() if j["state"] == "running"),
+                    "busy": any(j["state"] in ("queued", "running") for j in self.jobs.values())}
 
     def status(self) -> dict[str, Any]:
         blender = finish.find_blender(self.settings["blender"])
