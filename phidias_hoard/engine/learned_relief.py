@@ -101,7 +101,7 @@ def height_map(scene, index: int, model: str, python: str, cache: Path) -> np.nd
         for ident, (bounds, island) in selected.items():
             raw = np.load(root / f"{ident}.npy", allow_pickle=False)
             if raw.shape != island.shape or not np.isfinite(raw).all():
-                raise PhidiasError("failed", "El modelo devolvió un mapa de relieve inválido.")
+                raise PhidiasError("failed", "El modelo devolvió un mapa de relieve no válido.")
             result[bounds][island] = _relief(raw, island)[island]
         draft = root / "height.npy"
         np.save(draft, result)

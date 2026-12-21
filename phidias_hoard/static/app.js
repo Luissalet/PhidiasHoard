@@ -232,12 +232,12 @@ function drawProjects() {
       el('button', { class: `item${state.project && p.id === state.project.id ? ' active' : ''}`, onclick: () => openProject(p.id) },
         el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${best}.png`, alt: '', loading: 'lazy' }),
         el('span', { class: 'name', text: p.name }), el('span', { class: `tag${best !== 'before' ? ' done' : ''}`, text: done })),
-      el('button', { class: 'btn small danger', title: 'Borrar el proyecto (el modelo de origen no se toca)', onclick: () => removeProject(p) }, '×')));
+      el('button', { class: 'btn small danger', title: 'Eliminar el proyecto (el modelo de origen no se toca)', onclick: () => removeProject(p) }, '×')));
   }
 }
 
 async function removeProject(p) {
-  if (!await confirmBox('Borrar el proyecto', `Se borran «${p.name}» y sus resultados. El modelo de origen no se toca.`, 'Borrar', true)) return;
+  if (!await confirmBox('Eliminar el proyecto', `Se eliminan «${p.name}» y sus resultados. El modelo de origen no se toca.`, 'Eliminar', true)) return;
   try {
     await call('project_delete', { project_id: p.id });
     if (state.project && state.project.id === p.id) setProject(null);
@@ -487,7 +487,7 @@ function drawResult() {
     ? t('${n} bordes abiertos', { n: nf.format(r.open_edges) }) : t('Malla cerrada') }));
   if (r.crowns?.crowns) {
     const loose = r.crowns.items.filter((c) => !c.held).length;
-    bar.append(el('span', { class: r.crowns.closed ? 'ok' : 'warn', text: t(r.crowns.crowns === 1 ? '1 copa con volumen · ${v} mm³' : '${n} copas con volumen · ${v} mm³', { n: nf.format(r.crowns.crowns), v: nf.format(Math.round(r.crowns.volume_mm3)) }) }));
+    bar.append(el('span', { class: r.crowns.closed ? 'ok' : 'warn', text: t(r.crowns.crowns === 1 ? '1 copa con volumen, ${v} mm³' : '${n} copas con volumen, ${v} mm³', { n: nf.format(r.crowns.crowns), v: nf.format(Math.round(r.crowns.volume_mm3)) }) }));
     if (loose) bar.append(el('span', { class: 'warn', text: t('${n} copas sin nada que las sujete', { n: nf.format(loose) }) }));
   }
   if (r.cavities_filled) bar.append(el('span', { text: t(r.cavities_filled === 1
@@ -588,7 +588,7 @@ function drawMaterials() {
       el('div', {},
         el('div', { class: 'mname', text: name === 'sin material' ? t(name) : name, title: name }),
         m.what ? el('div', { class: 'mwhat', text: m.what, title: m.what }) : null,
-        el('div', { class: 'mmeta', text: `${nf.format(m.share * 100)} % · ${tex}${m.normal_map ? ' · ' + t('Mapa de normales') : ''}${m.why ? ` · ${t(m.why)}` : ''}` }),
+        el('div', { class: 'mmeta', text: `${nf.format(m.share * 100)} % · ${tex}${m.normal_map ? ', ' + t('Mapa de normales') : ''}${m.why ? ` · ${t(m.why)}` : ''}` }),
         el('div', { class: 'mctl' }, recipe, depth), el('div', { class: 'menr' }, ePat, eSize, eDepth), cut)));
   }
 }
@@ -712,11 +712,11 @@ function compareAsset(project, asset) {
   const mm = (value) => value.toLocaleString(lang, { maximumFractionDigits: 5 }) + ' mm';
   const source = asset.source === 'closed' ? t('Sólido cerrado') : t('Esculpido');
   const metrics = (direction, row) => el('div', { class: 'surface-reading' },
-    el('strong', { text: direction }), el('span', { text: t('Media') + ' · ' + mm(row.mean_mm) }),
+    el('strong', { text: direction }), el('span', { text: t('Media') + ': ' + mm(row.mean_mm) }),
     el('span', { text: 'P95 · ' + mm(row.p95_mm) }),
-    el('span', { text: t('Máximo') + ' · ' + mm(row.max_mm) }),
-    el('small', { text: t('Muestras') + ' · ' + nf.format(row.samples) }),
-    el('small', { text: t('Pico X, Y, Z') + ' · ' + row.peak_xyz_mm.map(mm).join(' / ') }));
+    el('span', { text: t('Máximo') + ': ' + mm(row.max_mm) }),
+    el('small', { text: t('Muestras') + ': ' + nf.format(row.samples) }),
+    el('small', { text: t('Pico X, Y, Z') + ': ' + row.peak_xyz_mm.map(mm).join(' / ') }));
   const title = t('Comparar superficies');
   const url = '/api/projects/' + project.id + '/asset/asset_quality.png';
   const axes = q.delta_mm.map((v, i) => 'XYZ'[i] + ' ' + (v > 0 ? '+' : '') + mm(v));
@@ -726,10 +726,10 @@ function compareAsset(project, asset) {
       el('strong', { text: 'A · ' + source + '   /   B · ' + t('Malla ligera') }),
       el('p', { text: t('Distancia a la superficie más cercana antes de hornear y escalar. Las muestras pueden omitir detalles pequeños.') }),
       metrics('A → B', q.high_to_low), metrics('B → A', q.low_to_high),
-      el('strong', { text: t('Cambio de tamaño') }), el('p', { text: axes.join(' · ') }),
+      el('strong', { text: t('Cambio de tamaño') }), el('p', { text: axes.join(', ') }),
       el('strong', { text: 'UV · ' + nf.format(uv.triangles) + ' ' + t('triángulos') }),
       el('span', { class: uv.outside || uv.degenerate || uv.invalid ? 'surface-warn' : '',
-        text: t('Fuera') + ' ' + uv.outside + ' · ' + t('Sin área') + ' ' + uv.degenerate + ' · ' + t('Inválidos') + ' ' + uv.invalid }),
+        text: t('Fuera') + ' ' + uv.outside + ' · ' + t('Sin área') + ' ' + uv.degenerate + ', ' + t('No válidos') + ' ' + uv.invalid }),
       el('a', { class: 'btn small', href: url, text: t('Descargar mapa PNG') })),
     el('img', { class: 'sheet', src: url, alt: t('Distancias en tres proyecciones. Los círculos marcan los máximos.') }));
   return modal({ title, body: content, wide: true });
@@ -976,7 +976,7 @@ $('publish-memory').addEventListener('click', async (event) => {
       report.published.length && t('Publicados: ${n}', { n: report.published.length }),
       report.queued.length && t('Pendientes de enviar: ${n}', { n: report.queued.length }),
       report.failed.length && t('Con error: ${n}', { n: report.failed.length }),
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(', ');
   } catch {
     if (state.project?.id === project.id) status.textContent = t('No se pudo publicar el proyecto.');
   } finally { button.disabled = false; }
