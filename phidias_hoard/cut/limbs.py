@@ -94,8 +94,8 @@ def _rings(P: np.ndarray, F: np.ndarray, f: np.ndarray, h: float) -> dict[str, n
     count_r, lab = connected_components(coo_matrix((np.ones(len(i), bool), (i, j)), shape=(len(ids), len(ids))), directed=False)
     seg = lab[i]
     size = np.linalg.norm(Y - X, axis=1)
-    length = np.bincount(seg, weights=size, minlength=count_r)
-    middle = np.stack([np.bincount(seg, weights=size * 0.5 * (X[:, c] + Y[:, c]), minlength=count_r) for c in range(3)], 1)
+    length = np.bincount(seg, weights=size, minlength=count_r).astype(float)     # with no rings it counts in whole numbers
+    middle = np.stack([np.bincount(seg, weights=size * 0.5 * (X[:, c] + Y[:, c]), minlength=count_r) for c in range(3)], 1).astype(float)
     middle /= np.maximum(length, 1e-12)[:, None]
     # every segment turns the same way round: the side of the triangle where f grows is to its left
     N = np.cross(P[F[t, 1]] - P[F[t, 0]], P[F[t, 2]] - P[F[t, 0]])

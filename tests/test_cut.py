@@ -12,7 +12,7 @@ import pytest
 
 m3 = pytest.importorskip("manifold3d")
 
-from phidias_hoard.cut import build, plates, solid  # noqa: E402
+from phidias_hoard.cut import build, limbs, plates, solid  # noqa: E402
 from phidias_hoard.cut.service import Cuts  # noqa: E402
 from phidias_hoard.engine import three_mf  # noqa: E402
 from phidias_hoard.engine.export import write_stl  # noqa: E402
@@ -267,6 +267,10 @@ def test_supports_are_less_standing_on_the_flat_side():
     P, F = mesh_of(tube((0, 0, 0), (0, 0, 10), 4, 30))
     up, down = plates.support_of(P, F)["support"], plates.support_of(P * [1, -1, -1], F)["support"]
     assert down < up
+
+
+def test_a_piece_too_small_to_have_a_neck_is_left_whole():
+    assert limbs.suggest(ball((0, 0, 0), 0.04)) == []
 
 
 def test_an_old_name_does_not_move_to_another_part():
