@@ -5,6 +5,7 @@ relief it is asking for before and after sculpting."""
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
@@ -327,8 +328,8 @@ class DetailPartArgs(BaseModel):
 
 class ImagePartArgs(ProjectId):
     path: str = Field(..., min_length=1, max_length=1000, description="PNG, JPEG or WebP on this PC.")
-    side: Literal["top", "front", "back", "left", "right"] = "front"
-    size_mm: float = Field(30, ge=1, le=400, description="Longest side of the picture on the part.")
+    side: Literal["top", "front", "back", "left", "right", "sides"] = Field("front", description="sides: it goes round the part, centred at the front.")
+    size_mm: Optional[float] = Field(None, ge=1, le=2000, description="Longest side of the picture on the part. Without it, the size that fits.")
     depth_mm: float = Field(0.8, ge=0.05, le=10)
     way: Literal["in", "out"] = "out"
     name: str = Field("", max_length=60)
@@ -445,8 +446,8 @@ def _detail_part(svc: Services, a: DetailPartArgs) -> dict[str, Any]:
 
 
 def _image_part(svc: Services, a: ImagePartArgs) -> dict[str, Any]:
-    zone = relief.set_zone(svc, a.project_id, name=a.name or "Imagen", picks=[{"mode": "side", "side": a.side, "angle": 25}], image=a.path,
-                           detail={"size_mm": a.size_mm, "depth_mm": a.depth_mm, "way": a.way, "fade_mm": 0})
+    zone = relief.set_zone(svc, a.project_id, name=a.name or Path(a.path).stem[:60], picks=[{"mode": "side", "side": a.side, "angle": 25}], image=a.path,
+                           detail={**({"size_mm": a.size_mm} if a.size_mm else {}), "depth_mm": a.depth_mm, "way": a.way, "fade_mm": 0})
     return {"id": a.project_id, "zone": zone}
 
 

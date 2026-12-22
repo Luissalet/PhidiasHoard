@@ -16,7 +16,7 @@ axis = spec["axis"]
 cut = spec["position"]
 radius, depth, clearance = spec["diameter"] / 2, spec["depth"], spec["clearance"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-if hasattr(bpy.ops.wm, "ply_import"):
+if "ply_import" in dir(bpy.ops.wm):
     bpy.ops.wm.ply_import(filepath=str(root / "source.ply"))
 else:
     bpy.ops.import_mesh.ply(filepath=str(root / "source.ply"))
@@ -68,7 +68,7 @@ def export(part, path):
     bpy.ops.object.select_all(action="DESELECT")
     part.select_set(True)
     bpy.context.view_layer.objects.active = part
-    if hasattr(bpy.ops.wm, "stl_export"):
+    if "stl_export" in dir(bpy.ops.wm):
         bpy.ops.wm.stl_export(filepath=str(path), export_selected_objects=True)
     else:
         bpy.ops.export_mesh.stl(filepath=str(path), use_selection=True)

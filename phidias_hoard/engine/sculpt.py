@@ -8,7 +8,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
-from . import foliage, heights, patterns, surface, zones
+from . import foliage, heights, patterns, surface, wrap, zones
 from .meshio import Scene
 from .refine import edge_ids, refine
 
@@ -200,6 +200,8 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
         nz = np.abs(n0[:, 2]) / np.maximum(np.linalg.norm(n0, axis=1), 1e-12)
         ramp0 = np.isin(M, list(stairs)) & (nz > 0.15) & (nz < 0.985)
 
+    called = {mat.name: i for i, mat in enumerate(scene.materials)}
+    below = {i: called[e["under"]] for i, e in enrich.items() if e.get("under") in called and called[e["under"]] in enrich}
     pictures = {i: heights.RangePyramid(e["heights"]) for i, e in enrich.items() if e["pattern"] == "image"}
 
     def needs(P_, F_, UV_, parent):
@@ -224,7 +226,9 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
                 crosses = over & ~np.all((lo >= 0) & (hi <= 1), axis=1)
                 want[sel] |= over & (pictures[i].variation(np.clip(uv, 1e-6, 1 - 1e-6)) * e["depth_mm"] > settings.tolerance_mm)
                 want[sel] |= crosses
-            elif len(sel):
+            if i in below:
+                e = enrich[below[i]]
+            if len(sel) and e["pattern"] != "image":
                 f = F_[sel]
                 longest = np.maximum.reduce([np.linalg.norm(P_[f[:, k]] - P_[f[:, (k + 1) % 3]], axis=1) for k in range(3)])
                 want[sel] |= longest > max(e["size_mm"] / 5.0, 1e-6)
@@ -275,25 +279,21 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
             e = enrich[i]
             pts = np.unique(idx)
             extra = np.zeros(len(P))
-            name = e["pattern"]
-            if name == "image":
+            root = below.get(i, i)
+            whole = np.nonzero(np.isin(M, [root, *(k for k, v in below.items() if v == root)]))[0]        # a pattern goes on under its pictures
+            if e["pattern"] == "image":
                 uv = zones.picture_uv(P[pts], e)
                 inside = np.all((uv >= 0) & (uv <= 1), axis=1)
+                # a picture is 0..1: black stays, white is cut or raised
                 height = np.where(inside, heights.sample(e["heights"], np.clip(uv, 1e-6, 1 - 1e-6)), 0.0)
-                if e["way"] == "in":                       # a picture is 0..1: black stays, white is cut or raised
-                    height = -height
+                if e.get("fade_mm", 0) > 0:
+                    height = height * _fade(P, F, sel, pts, e["fade_mm"])
+                moved = height * e["depth_mm"] * (-1 if e["way"] == "in" else 1)
+                if i in below:
+                    moved = moved + _drawn(P, F, normals, enrich[root], sel, pts, whole) * (1 - np.clip(height, 0, 1))
             else:
-                if name in patterns.ORIENTED and not e.get("turn"):
-                    height = patterns.oriented(name, P[pts], np.searchsorted(pts, F[sel]), normals[pts], e["size_mm"])
-                else:
-                    height = patterns.triplanar(name, P[pts], normals[pts], e["size_mm"], e.get("turn", 0.0))
-                if e.get("way") == "in":
-                    height = (height - 1) / 2
-                elif e.get("way") == "out":
-                    height = (height + 1) / 2
-            if e.get("fade_mm", 0) > 0:                    # it dies out at the border, so what is next to it does not move
-                height = height * _fade(P, F, sel, pts, e["fade_mm"])
-            extra[pts] = height * e["depth_mm"]
+                moved = _drawn(P, F, normals, e, sel, pts, whole)
+            extra[pts] = moved
             disp_sum += np.bincount(idx, weights=extra[idx], minlength=len(P))
         if i in slopes:
             sx, sy, sign = slopes[i]
@@ -382,13 +382,31 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
                     np.concatenate([disp, np.zeros(added)]) if added else disp)
 
 
+def _drawn(P: np.ndarray, F: np.ndarray, normals: np.ndarray, e: dict, sel: np.ndarray, pts: np.ndarray, whole: np.ndarray) -> np.ndarray:
+    """How far a pattern moves each point of ``pts``, in millimetres. ``whole``: every triangle the pattern covers."""
+    name, turn = e["pattern"], e.get("turn", 0.0)
+    if e.get("round"):
+        height = wrap.height(name, P[pts], normals[pts], e["size_mm"], e["round"], turn)
+    elif name in patterns.ORIENTED and not turn:
+        height = patterns.oriented(name, P[pts], np.searchsorted(pts, F[sel]), normals[pts], e["size_mm"])
+    else:
+        height = patterns.triplanar(name, P[pts], normals[pts], e["size_mm"], turn)
+    if e.get("way") == "in":
+        height = (height - 1) / 2
+    elif e.get("way") == "out":
+        height = (height + 1) / 2
+    if e.get("fade_mm", 0) > 0:                            # it dies out at the border, so what is next to it does not move
+        height = height * _fade(P, F, whole, pts, e["fade_mm"])
+    return height * e["depth_mm"]
+
+
 def _fade(P: np.ndarray, F: np.ndarray, sel: np.ndarray, pts: np.ndarray, width: float) -> np.ndarray:
     """0 at the border of a set of triangles, 1 from ``width`` millimetres inwards."""
     from scipy.spatial import cKDTree
 
     outside = np.ones(len(F), bool)
     outside[sel] = False
-    rim = np.intersect1d(pts, np.unique(F[outside]), assume_unique=True)
+    rim = np.intersect1d(np.unique(F[sel]), np.unique(F[outside]), assume_unique=True)
     if not len(rim):
         return np.ones(len(pts))
     t = np.clip(cKDTree(P[rim]).query(P[pts])[0] / width, 0, 1)

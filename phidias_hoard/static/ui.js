@@ -69,7 +69,7 @@ export function fail(err) {
 // ------------------------------------------------------------------ dialogs
 // A modal built on <dialog>: `body` is a node (or nodes), `buttons` [{label, value, kind}]; resolves the value
 // (or null on Escape / Cancelar). `onOpen(dialog)` runs after it is shown.
-export function modal({ title, body, buttons = [{ label: 'Cerrar', value: null }], wide = false, onOpen, validate }) {
+export function modal({ title, body, buttons = [{ label: t('Cerrar'), value: null }], wide = false, onOpen, validate }) {
   return new Promise((resolve) => {
     const form = el('form', { method: 'dialog', class: 'dlg-form' });
     form.append(el('h2', { text: title }));

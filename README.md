@@ -13,8 +13,8 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 
 ## What it does
 
-- **Zones on any part.** Click a face of an STL, a 3MF or a textured model and sculpt wood, stone, brick, scales or another of the twelve patterns there. You choose the size, the depth, the turn, the edge and whether it goes inwards (the outside measures do not change), outwards or both. A smooth zone protects what has to fit.
-- **Pictures in relief.** Drop a drawing, a logo or a height map on the part and it comes out in relief, at its size in millimetres.
+- **Zones on any part.** Click a face of an STL, a 3MF or a textured model and sculpt wood, stone, brick, scales or another of the twelve patterns there. You choose the size, the depth, the turn, the edge and whether it goes inwards (the outside measures do not change), outwards or both. On a part that goes round, the pattern follows it and closes without a seam. A smooth zone protects what has to fit.
+- **Pictures in relief.** Drop a drawing, a logo or a height map on the part and it comes out in relief, at its size in millimetres. It can go round the part, and the pattern that was there goes on around it.
 - **The relief before sculpting.** **Relief** shows in seconds what is raised and what is carved over the part, with its measures, volume and printed weight before and after.
 - **Proposals.** What an agent proposes is seen over the part and kept, discarded or undone change by change.
 - **Cut for printing.** Opens a figure (STL, 3MF, OBJ, PLY, GLB, glTF or DAE) and proposes where to cut it: necks, wrists, tails, the root of each limb and whatever does not fit the bed, with the support each cut removes.

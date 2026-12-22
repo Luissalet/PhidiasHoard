@@ -11,11 +11,13 @@ root = Path(sys.argv[sys.argv.index("--") + 1])
 cuts = json.loads((root / "cuts.json").read_text(encoding="utf-8"))
 top = cuts["top"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-if hasattr(bpy.ops.wm, "ply_import"):
+if "ply_import" in dir(bpy.ops.wm):
     bpy.ops.wm.ply_import(filepath=str(root / "plate.ply"))
 else:
     bpy.ops.import_mesh.ply(filepath=str(root / "plate.ply"))
 plate = bpy.context.selected_objects[0]
+if plate.data.users > 1:                                # Blender 4.0 leaves the read mesh shared, and modifiers need their own
+    plate.data = plate.data.copy()
 
 
 def subtract(cutter):
@@ -53,7 +55,7 @@ if engraving := cuts.get("engraving"):
 bpy.ops.object.select_all(action="DESELECT")
 plate.select_set(True)
 bpy.context.view_layer.objects.active = plate
-if hasattr(bpy.ops.wm, "stl_export"):
+if "stl_export" in dir(bpy.ops.wm):
     bpy.ops.wm.stl_export(filepath=str(root / "plate.stl"), export_selected_objects=True)
 else:
     bpy.ops.export_mesh.stl(filepath=str(root / "plate.stl"), use_selection=True)

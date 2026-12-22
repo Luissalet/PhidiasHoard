@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Iterable, Optional
 
 import numpy as np
+from PIL import Image
 
 from .engine import export, heights, preview, sculpt as sculpting, weight, zones
 from .errors import PhidiasError
@@ -173,6 +174,17 @@ def picture_heights(path: Path, invert: bool = False) -> np.ndarray:
     return np.clip(h, 0, 1).astype(np.float32)
 
 
+def _picture_size(svc, project: dict, picks: list, image: str) -> float:
+    surface = surface_of(svc, project)
+    scale = _scale(svc, project, surface.scene)
+    sel = surface.faces_of(picks, scale)
+    if not sel.any():
+        raise ValueError("no face of the part matches those picks")
+    with Image.open(svc.store.dir(project["id"]) / "images" / image) as drawing:
+        wide, tall = drawing.size
+    return zones.fitting(zones.lie(surface, sel, (surface.scene.P - surface.scene.P.min(0)) * scale, surface.scene.face_areas())["room"], wide, tall)
+
+
 def set_zone(svc, pid: str, *, ident: str = "", name: str = "", picks: Optional[list] = None, add: Optional[list] = None, detail: Any = None,
              smooth: bool = False, image: str = "", image_name: str = "") -> dict[str, Any]:
     project = svc.store.get(pid)
@@ -200,6 +212,8 @@ def set_zone(svc, pid: str, *, ident: str = "", name: str = "", picks: Optional[
         if detail:
             old = zone.get("detail") or {}
             base = old if detail.get("pattern", old.get("pattern")) == old.get("pattern") else {}
+            if detail.get("pattern") == "image" and not (detail.get("size_mm") or base.get("size_mm")):
+                detail = {**detail, "size_mm": _picture_size(svc, project, zone["picks"], detail["image"])}
             zone["detail"] = zones.clean_detail({**base, **detail})
         elif smooth:
             zone["detail"] = None

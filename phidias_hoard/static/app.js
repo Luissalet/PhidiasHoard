@@ -16,7 +16,7 @@ const PATTERNS = [['', 'Sin detalle añadido'], ['rock', 'Roca'], ['cracks', 'Gr
   ['flutes', 'Estrías de columna'], ['carved_wood', 'Madera tallada'], ['scales', 'Escamas'], ['moss', 'Musgo']];
 const WHY = { before: 'Original', relief: 'Relieve', remodel: 'Remodelado', sculpt: 'Esculpido', closed: 'Sólido cerrado', asset: 'Asset de juego' };
 const KINDS = [['roof', 'Tejado'], ['tiled', 'Tejado tal cual, con tejas'], ['sweep', 'Viga'], ['body', 'Cuerpo con pilares'], ['block', 'Bloque'], ['lathe', 'Torneado'], ['stairs', 'Escalera'], ['organic', 'Figura suavizada'], ['rock', 'Roca en quads'], ['keep', 'Original limpio'], ['drop', 'Quitar']];
-const PARAMS = { roof: [['tiles', 'Tejas por lado', 14], ['rows', 'Tramos', 6], ['corner_lift', 'Alero levantado', 0.35], ['concave', 'Curva', 1.45]], body: [['bays_x', 'Vanos frente', 3], ['bays_y', 'Vanos lado', 3], ['bars', 'Barrotes', 5]], block: [['bevel', 'Bisel (mm)', 0.25], ['emboss', 'Dibujo en relieve (0/1)', 1]], lathe: [['segments', 'Segmentos', 24], ['sides', 'Lados (0 redondo)', 0], ['flutes', 'Estrías', 0]], tiled: [['tiles', 'Tejas a lo ancho', 14], ['emboss', 'Dibujo en relieve (0/1)', 1], ['cap', 'Completar lado ausente (0/1)', 1]], sweep: [['emboss', 'Dibujo en relieve (0/1)', 1]], stairs: [['steps', 'Peldaños', 5]], rock: [['level', 'Subdivisiones (1-4)', 2], ['emboss', 'Dibujo en relieve (0/1)', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], organic: [['level', 'Subdivisiones (1-4)', 3], ['emboss', 'Dibujo en relieve (0/1)', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], keep: [['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0], ['bevel', 'Bisel (mm)', 0.15], ['emboss', 'Dibujo en relieve (0/1)', 1], ['cap', 'Completar lado ausente (0/1)', 1]], drop: [] };
+const PARAMS = { roof: [['tiles', 'Tejas por lado', 14], ['rows', 'Tramos', 6], ['corner_lift', 'Alero levantado', 0.35], ['concave', 'Curva', 1.45]], body: [['bays_x', 'Vanos frente', 3], ['bays_y', 'Vanos lado', 3], ['bars', 'Barrotes', 5]], block: [['bevel', 'Bisel (mm)', 0.25], ['emboss', 'Dibujo en relieve', 1]], lathe: [['segments', 'Segmentos', 24], ['sides', 'Lados (0 redondo)', 0], ['flutes', 'Estrías', 0]], tiled: [['tiles', 'Tejas a lo ancho', 14], ['emboss', 'Dibujo en relieve', 1], ['cap', 'Completar lado ausente', 1]], sweep: [['emboss', 'Dibujo en relieve', 1]], stairs: [['steps', 'Peldaños', 5]], rock: [['level', 'Subdivisiones (1-4)', 2], ['emboss', 'Dibujo en relieve', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], organic: [['level', 'Subdivisiones (1-4)', 3], ['emboss', 'Dibujo en relieve', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], keep: [['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0], ['bevel', 'Bisel (mm)', 0.15], ['emboss', 'Dibujo en relieve', 1], ['cap', 'Completar lado ausente', 1]], drop: [] };
 
 // ------------------------------------------------------------------ 3-D view
 const view = createView($('viewport'), $('dims'));
@@ -117,7 +117,7 @@ function drawLibrary() {
       el('button', { class: 'h-btn', onclick: openSettings }, t('Elegir carpetas'))));
     return;
   }
-  for (const m of lib.missing) list.append(el('div', { class: 'hint', text: `No encuentro la carpeta ${m}` }));
+  for (const m of lib.missing) list.append(el('div', { class: 'hint', text: t('No encuentro la carpeta ${m}', { m }) }));
   let group = null, shown = 0;
   for (const e of lib.entries) {
     if (q && !(`${e.name} ${e.group}`.toLowerCase().includes(q))) continue;
@@ -309,7 +309,7 @@ function setProject(p, keepView = false, route = null) {
   $('right').hidden = !p;
   $('empty').hidden = !!p;
   $('project-heading').hidden = !p;
-  $('project-title').textContent = p ? p.name : '';
+  $('project-title').textContent = $('project-title').title = p ? p.name : '';
   $('inspect-mesh').hidden = !p;
   const scan = p?.source?.scan_handoff;
   $('scan-source').hidden = !scan;
@@ -469,12 +469,12 @@ async function drawPieces() {
     const type = t('Tipo ${n}', { n: part.type });
     const kind = el('select', { class: 'h-campo', 'aria-label': type, onchange: (ev) => save(part.type, { kind: ev.target.value }) },
       KINDS.filter(([v]) => part.allowed.includes(v)).map(([v, txt]) => el('option', { value: v, text: t(txt), selected: v === part.kind })));
-    const params = el('div', { class: 'pparams' }, (PARAMS[part.kind] || []).map(([key, label, dflt]) => el('label', {}, t(label),
-      el('input', { class: 'h-campo', type: 'number', step: 'any', value: part.params[key] ?? dflt, onchange: (ev) => save(part.type, { params: { [key]: +ev.target.value } }) }))));
+    const params = el('div', { class: 'pparams' }, (PARAMS[part.kind] || []).map(([key, label, dflt]) => key === 'emboss' || key === 'cap' ? el('label', { class: 'check' }, el('input', { type: 'checkbox', class: 'h-cas', checked: !!(part.params[key] ?? dflt), onchange: (ev) => save(part.type, { params: { [key]: ev.target.checked ? 1 : 0 } }) }), el('span', { text: t(label) }))
+      : el('label', {}, t(label), el('input', { class: 'h-campo', type: 'number', step: 'any', value: part.params[key] ?? dflt, onchange: (ev) => save(part.type, { params: { [key]: +ev.target.value } }) }))));
     const mats = Object.keys(part.materials).slice(0, 3).map((name) => name === 'sin material' ? t(name) : name).join(', ');
     list.append(el('div', { class: 'piece' },
       el('div', { class: 'phead' }, el('b', { text: type }), el('span', { text: `× ${part.count}` }), kind),
-      el('div', { class: 'pmeta', text: `${part.size_mm.map((v) => nf.format(v)).join(' × ')} mm, ${t('${n} triángulos', { n: part.triangles })}, ${mats}${part.what ? `, ${part.what}` : ''}` }),
+      el('div', { class: 'pmeta', text: `${part.size_mm.map((v) => v.toLocaleString(lang, { maximumFractionDigits: 1 })).join(' × ')} mm, ${t('${n} triángulos', { n: part.triangles })}, ${mats}${part.what ? `, ${part.what}` : ''}` }),
       params));
   }
 }
@@ -489,34 +489,34 @@ function drawDirector() {
   for (const step of d.log || []) {
     if (step.types) {
       const k = Object.keys(step.types).length;
-      const head = step.step === 'piezas' ? 'Lectura de las piezas' : `${step.step[0].toUpperCase()}${step.step.slice(1)}: ${step.verdict === 'redo' ? 'rehacer' : 'aceptada'}`;
+      const head = step.step === 'piezas' ? t('Lectura de las piezas') : `${step.step[0].toUpperCase()}${step.step.slice(1)}: ${t(step.verdict === 'redo' ? 'rehacer' : 'aceptada')}`;
       box.append(el('div', { class: 'dstep' }, el('b', { text: head }), el('div', { text: step.scene || step.notes || '' }),
-        k ? el('div', { class: 'dchg', text: `${k} tipo${k === 1 ? '' : 's'} de pieza decidido${k === 1 ? '' : 's'}` }) : null));
+        k ? el('div', { class: 'dchg', text: t('Tipos de pieza decididos: ${n}', { n: k }) }) : null));
       continue;
     }
     const n = Object.keys(step.materials || {}).length;
     const closeups = step.closeups?.length || 0;
-    const head = step.step === 'materiales' ? 'Lectura de los materiales' : `${step.step[0].toUpperCase()}${step.step.slice(1)}: ${step.verdict === 'redo' ? 'rehacer' : 'aceptada'}`;
+    const head = step.step === 'materiales' ? t('Lectura de los materiales') : `${step.step[0].toUpperCase()}${step.step.slice(1)}: ${t(step.verdict === 'redo' ? 'rehacer' : 'aceptada')}`;
     box.append(el('div', { class: 'dstep' }, el('b', { text: head }), el('div', { text: step.scene || step.notes || '' }),
-      n ? el('div', { class: 'dchg', text: `${n} material${n === 1 ? '' : 'es'} cambiado${n === 1 ? '' : 's'}: ${Object.keys(step.materials).slice(0, 6).join(', ')}${n > 6 ? '…' : ''}` }) : null,
-      closeups ? el('div', { class: 'dchg', text: closeups === 1 ? 'Pidió un primer plano' : `Pidió ${closeups} primeros planos` }) : null));
+      n ? el('div', { class: 'dchg', text: t('Materiales cambiados: ${names}', { names: `${Object.keys(step.materials).slice(0, 6).join(', ')}${n > 6 ? '…' : ''}` }) }) : null,
+      closeups ? el('div', { class: 'dchg', text: closeups === 1 ? t('Pidió un primer plano') : t('Pidió ${n} primeros planos', { n: closeups }) }) : null));
   }
 }
 
 async function startRemodelDirect() {
-  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: 'Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)' });
-  const r = await modal({ title: 'Remodelar con IA', body: [
-    el('p', { text: 'El modelo mira cada tipo de pieza del original y sus texturas, decide qué es y con qué parámetros se reconstruye, mira la construcción junto al original y la corrige. Sus decisiones sustituyen a las del panel Piezas.' }), wish],
-    buttons: [{ label: 'Cancelar', value: null }, { label: 'Empezar', value: 'ok', kind: 'primary' }] });
+  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: t('Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)') });
+  const r = await modal({ title: t('Remodelar con IA'), body: [
+    el('p', { text: t('Decide qué es cada pieza, mira la construcción junto al original y la corrige. Cambia lo elegido en Piezas.') }), wish],
+    buttons: [{ label: t('Cancelar'), value: null }, { label: t('Empezar'), value: 'ok', kind: 'primary' }] });
   if (!r) return;
   try { watchJob((await call('remodel_start', { project_id: state.project.id, direct: true, wish: wish.value })).id); } catch (err) { fail(err); }
 }
 
 async function startDirect() {
-  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: 'Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)' });
-  const r = await modal({ title: 'Dirigir con IA', body: [
-    el('p', { text: 'El modelo mira cada material, decide receta, profundidad, recortes y detalle añadido, esculpe una prueba, la mira junto al original y la rehace mientras no le convenza. Después hace el esculpido final. Sus decisiones sustituyen a las recetas actuales.' }), wish],
-    buttons: [{ label: 'Cancelar', value: null }, { label: 'Empezar', value: 'ok', kind: 'primary' }] });
+  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: t('Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)') });
+  const r = await modal({ title: t('Esculpir con IA'), body: [
+    el('p', { text: t('Decide cada material, mira la prueba junto al original y la corrige. Cambia las recetas actuales.') }), wish],
+    buttons: [{ label: t('Cancelar'), value: null }, { label: t('Empezar'), value: 'ok', kind: 'primary' }] });
   if (!r) return;
   try {
     await flushSettings();
@@ -531,22 +531,22 @@ function drawMaterials() {
   $('bulk').hidden = mats.length < 2;
   list.replaceChildren();
   for (const [name, m] of mats) {
-    const recipe = el('select', { class: 'h-campo', 'aria-label': `Receta de ${name}`, onchange: (ev) => saveMaterial(name, { recipe: ev.target.value }) },
+    const recipe = el('select', { class: 'h-campo', 'aria-label': t('Receta de ${name}', { name }), onchange: (ev) => saveMaterial(name, { recipe: ev.target.value }) },
       RECIPES.map(([v, label]) => el('option', { value: v, text: t(label), selected: v === m.recipe })));
-    const depth = el('input', { class: 'h-campo', type: 'number', min: '0', max: '20', step: '0.1', value: m.depth_mm, title: 'Profundidad del relieve (mm)',
-      'aria-label': `Profundidad de ${name}`, onchange: (ev) => saveMaterial(name, { depth_mm: +ev.target.value }) });
-    const cut = m.transparent > 0.01 && m.transparent < 0.99 ? el('label', { class: 'check', title: 'Quitar lo que la textura deja transparente (vallas, hojas, barandillas) y dar grosor al resto' },
-      el('input', { type: 'checkbox', checked: !!m.cutout, onchange: (ev) => saveMaterial(name, { cutout: ev.target.checked }) }), el('span', { text: 'Recortar por transparencia' })) : null;
+    const depth = el('input', { class: 'h-campo', type: 'number', min: '0', max: '20', step: '0.1', value: m.depth_mm, title: t('Profundidad del relieve (mm)'),
+      'aria-label': t('Profundidad de ${name}', { name }), onchange: (ev) => saveMaterial(name, { depth_mm: +ev.target.value }) });
+    const cut = m.transparent > 0.01 && m.transparent < 0.99 ? el('label', { class: 'check', title: t('Quitar lo que la textura deja transparente (vallas, hojas, barandillas) y dar grosor al resto') },
+      el('input', { type: 'checkbox', class: 'h-cas', checked: !!m.cutout, onchange: (ev) => saveMaterial(name, { cutout: ev.target.checked }) }), el('span', { text: t('Recortar por transparencia') })) : null;
     const e = m.enrich || null;
-    const ePat = el('select', { class: 'h-campo', title: 'Detalle esculpido que la textura no trae', 'aria-label': `Detalle añadido de ${name}` },
+    const ePat = el('select', { class: 'h-campo', title: t('Detalle esculpido que la textura no trae'), 'aria-label': `Detalle añadido de ${name}` },
       PATTERNS.map(([v, label]) => el('option', { value: v, text: t(label), selected: v === (e ? e.pattern : '') })));
-    const eSize = el('input', { class: 'h-campo', type: 'number', min: '0.3', max: '60', step: '0.5', value: e ? e.size_mm : 2, title: 'Tamaño de cada piedra, hilada o tabla (mm)', disabled: !e });
-    const eDepth = el('input', { class: 'h-campo', type: 'number', min: '0', max: '10', step: '0.1', value: e ? e.depth_mm : 0.3, title: 'Profundidad del detalle (mm)', disabled: !e });
+    const eSize = el('input', { class: 'h-campo', type: 'number', min: '0.3', max: '60', step: '0.5', value: e ? e.size_mm : 2, title: t('Tamaño de cada piedra, hilada o tabla (mm)'), disabled: !e });
+    const eDepth = el('input', { class: 'h-campo', type: 'number', min: '0', max: '10', step: '0.1', value: e ? e.depth_mm : 0.3, title: t('Profundidad del detalle (mm)'), disabled: !e });
     const saveEnrich = () => saveMaterial(name, ePat.value ? { enrich: { pattern: ePat.value, size_mm: +eSize.value || 2, depth_mm: +eDepth.value || 0.3 } } : { no_enrich: true });
     for (const n of [ePat, eSize, eDepth]) n.addEventListener('change', saveEnrich);
     const tex = m.texture[0] ? `${m.texture[0]}×${m.texture[1]}` : t('sin textura');
     list.append(el('div', { class: `mat${m.recipe === 'drop' ? ' dropped' : ''}` },
-      el('button', { class: 'pic', title: 'Ver textura, normales y mapa de alturas', onclick: () => openMaterial(name) },
+      el('button', { class: 'pic', title: t('Ver textura, normales y mapa de alturas'), onclick: () => openMaterial(name) },
         el('img', { class: 'thumb', src: `/api/projects/${p.id}/materials/thumb?name=${encodeURIComponent(name)}`, alt: '', loading: 'lazy' })),
       el('div', {},
         el('div', { class: 'mname', text: name === 'sin material' ? t(name) : name, title: name }),
@@ -584,7 +584,7 @@ async function openMaterial(name, fromAddress = false) {
   const r = await modal({ title: name, wide: true, body: [bar, img, copy,
     el('div', { class: 'legend' }, el('span', { text: t('Textura') }), el('span', { text: t('Mapa de normales') }),
       el('span', { text: t('Alturas (claro = sale, oscuro = se talla)') }))],
-    buttons: [{ label: 'Cerrar', value: null }, { label: 'Usar la receta que se ve', value: 'use', kind: 'primary' }],
+    buttons: [{ label: t('Cerrar'), value: null }, { label: t('Usar la receta que se ve'), value: 'use', kind: 'primary' }],
     onOpen: (dialog) => { if (fromAddress) arrive(dialog, name); } });
   if (r && state.project?.id === p.id) saveMaterial(name, { recipe });
 }
@@ -646,9 +646,9 @@ function watchJob(id) {
     if (['done', 'error', 'cancelled'].includes(j.state)) {
       clearInterval(state.poll); state.poll = null; $('job').hidden = true;
       if (j.state === 'error') toast(j.error, 'err', 12000);
-      else if (j.state === 'cancelled') toast('Trabajo cancelado.');
-      else if (j.kind === 'split') toast('Las piezas están listas para descargar.', 'ok');
-      else if (j.kind === 'asset') toast('Asset de juego listo.', 'ok');
+      else if (j.state === 'cancelled') toast(t('Trabajo cancelado.'));
+      else if (j.kind === 'split') toast(t('Las piezas están listas para descargar.'), 'ok');
+      else if (j.kind === 'asset') toast(t('Asset de juego listo.'), 'ok');
       else toast(j.kind === 'close' ? 'Sólido cerrado listo.' : (j.kind.startsWith('remodel') ? 'Remodelado listo.' : 'Esculpido listo.'), 'ok');
       if (state.project && state.project.id === j.project_id) {
         const p = await call('project_get', { project_id: j.project_id });
@@ -712,22 +712,22 @@ function drawAssetFiles(p, r) {
 
 async function startAsset() {
   const number = (value, min, max, step = 1) => el('input', { class: 'h-campo', type: 'number', value, min, max, step });
-  const select = (options, value) => el('select', { class: 'h-campo' }, options.map(([v, text]) => el('option', { value: v, text, selected: v === value })));
+  const select = (options, value) => el('select', { class: 'h-campo' }, options.map(([v, text]) => el('option', { value: v, text: t(text), selected: v === value })));
   const source = select([['auto', 'El sólido cerrado si existe, si no el esculpido'], ['closed', 'Sólido cerrado'], ['sculpt', 'Esculpido']], 'auto');
   const method = select([['quadriflow', 'QuadriFlow (quads limpios)'], ['decimate', 'Decimación (triángulos)']], 'quadriflow');
   const faces = number(5000, 100, 500000, 100), size = number(1, 0.01, 10000, 'any');
   const texture = select([['512', '512 px'], ['1024', '1024 px'], ['2048', '2048 px'], ['4096', '4096 px']], '1024');
-  const samples = number(32, 1, 512), glb = el('input', { type: 'checkbox', checked: true }), fbx = el('input', { type: 'checkbox', checked: true });
+  const samples = number(32, 1, 512), glb = el('input', { type: 'checkbox', class: 'h-cas', checked: true }), fbx = el('input', { type: 'checkbox', class: 'h-cas', checked: true });
   const field = (text, input) => el('label', { class: 'field' }, el('span', { text }), input);
   const check = (text, input) => el('label', { class: 'check' }, input, el('span', { text }));
-  const ok = await modal({ title: 'Preparar asset de juego', body: [
-    field('Malla de origen', source), field('Retopología', method), field('Caras de la malla ligera', faces),
-    field('Tamaño del lado mayor (m)', size), field('Resolución de los mapas', texture), field('Muestras de oclusión', samples),
+  const ok = await modal({ title: t('Preparar asset de juego'), body: [
+    field(t('Malla de origen'), source), field(t('Retopología'), method), field(t('Caras de la malla ligera'), faces),
+    field(t('Tamaño del lado mayor (m)'), size), field(t('Resolución de los mapas'), texture), field(t('Muestras de oclusión'), samples),
     check('glTF (.glb)', glb), check('FBX', fbx)],
-    buttons: [{ label: 'Cancelar', value: null }, { label: 'Preparar', value: true, kind: 'primary' }] });
+    buttons: [{ label: t('Cancelar'), value: null }, { label: t('Preparar'), value: true, kind: 'primary' }] });
   if (!ok) return;
   const formats = [glb.checked && 'glb', fbx.checked && 'fbx'].filter(Boolean);
-  if (!formats.length) { toast('Elige glTF, FBX o los dos.', 'err'); return; }
+  if (!formats.length) { toast(t('Elige glTF, FBX o los dos.'), 'err'); return; }
   await startJob('asset_start', { source: source.value, method: method.value, target_faces: +faces.value, size_m: +size.value,
     texture_px: +texture.value, ao_samples: +samples.value, formats });
 }
@@ -737,13 +737,13 @@ async function startSplit() {
   const number = (value, min, max, step = 0.1) => el('input', { class: 'h-campo', type: 'number', value, min, max, step });
   const position = number('', 0.1, 2000), pins = number(2, 0, 2, 1), diameter = number(4, 1, 20);
   const depth = number(3, 0.5, 15), clearance = number(0.25, 0, 2, 0.05);
-  position.placeholder = 'Mitad';
+  position.placeholder = t('Mitad');
   const field = (text, input) => el('label', { class: 'field' }, el('span', { text }), input);
-  const ok = await modal({ title: 'Partir sólido', body: [
-    field('Eje del corte', axis), field('Distancia desde el borde (mm)', position),
-    field('Número de encajes', pins), field('Diámetro del encaje (mm)', diameter),
-    field('Profundidad del encaje (mm)', depth), field('Holgura (mm)', clearance)],
-    buttons: [{ label: 'Cancelar', value: null }, { label: 'Partir', value: true, kind: 'primary' }] });
+  const ok = await modal({ title: t('Partir sólido'), body: [
+    field(t('Eje del corte'), axis), field(t('Distancia desde el borde (mm)'), position),
+    field(t('Número de encajes'), pins), field(t('Diámetro del encaje (mm)'), diameter),
+    field(t('Profundidad del encaje (mm)'), depth), field(t('Holgura (mm)'), clearance)],
+    buttons: [{ label: t('Cancelar'), value: null }, { label: t('Partir'), value: true, kind: 'primary' }] });
   if (ok) await startJob('split_start', { axis: axis.value, position_mm: position.value ? +position.value : null, pins: +pins.value,
     diameter_mm: +diameter.value, depth_mm: +depth.value, clearance_mm: +clearance.value });
 }
@@ -752,21 +752,21 @@ async function startSplit() {
 async function openSettings() {
   let s, st;
   try { [s, st] = await Promise.all([call('settings_get'), call('status')]); } catch (err) { fail(err); return; }
-  const dirs = el('textarea', { class: 'h-campo', rows: '4', placeholder: 'Una carpeta por línea' });
+  const dirs = el('textarea', { class: 'h-campo', rows: '4', placeholder: t('Una carpeta por línea') });
   dirs.value = s.library_dirs.join('\n');
   const voxel = el('input', { class: 'h-campo', type: 'number', min: '0.05', max: '5', step: '0.05', value: s.voxel_mm });
   const shell = el('input', { class: 'h-campo', type: 'number', min: '0', max: '20', step: '0.1', value: s.shell_mm });
   const blender = el('input', { class: 'h-campo', type: 'text', value: s.blender, placeholder: st.blender || 'No encuentro Blender: escribe la ruta de blender.exe' });
-  const depthModel = el('input', { class: 'h-campo', type: 'text', value: s.depth_model, placeholder: 'Carpeta de Depth Anything V2' });
-  const depthPython = el('input', { class: 'h-campo', type: 'text', value: s.depth_python, placeholder: 'Opcional si Phidias ya tiene Torch y Transformers' });
-  const r = await modal({ title: 'Ajustes', body: [
-    el('label', {}, el('span', { text: 'Carpetas con modelos (OBJ, DAE, GLB, glTF, FBX, .blend o ZIP)' }), dirs),
-    el('label', { class: 'field' }, el('span', { text: 'Cerrar malla: tamaño de vóxel (mm)' }), voxel),
-    el('label', { class: 'field' }, el('span', { text: 'Cerrar malla: grosor de láminas sueltas (mm)' }), shell),
-    el('label', {}, el('span', { text: `Blender${st.blender ? ' (encontrado solo)' : ''}` }), blender),
-    el('label', {}, el('span', { text: 'Modelo de relieve local' }), depthModel),
-    el('label', {}, el('span', { text: 'Python del modelo de relieve' }), depthPython)],
-    buttons: [{ label: 'Cancelar', value: null }, { label: 'Guardar', value: 'ok', kind: 'primary' }] });
+  const depthModel = el('input', { class: 'h-campo', type: 'text', value: s.depth_model, placeholder: t('Carpeta de Depth Anything V2') });
+  const depthPython = el('input', { class: 'h-campo', type: 'text', value: s.depth_python, placeholder: t('Opcional si Phidias ya tiene Torch y Transformers') });
+  const r = await modal({ title: t('Ajustes'), body: [
+    el('label', {}, el('span', { text: t('Carpetas con modelos (STL, 3MF, OBJ, DAE, GLB, glTF, FBX, .blend o ZIP)') }), dirs),
+    el('label', { class: 'field' }, el('span', { text: t('Cerrar malla: tamaño de vóxel (mm)') }), voxel),
+    el('label', { class: 'field' }, el('span', { text: t('Cerrar malla: grosor de láminas sueltas (mm)') }), shell),
+    el('label', {}, el('span', { text: 'Blender' }), blender),
+    el('label', {}, el('span', { text: t('Modelo de relieve local') }), depthModel),
+    el('label', {}, el('span', { text: t('Python del modelo de relieve') }), depthPython)],
+    buttons: [{ label: t('Cancelar'), value: null }, { label: t('Guardar'), value: 'ok', kind: 'primary' }] });
   if (!r) return;
   try {
     await call('settings_set', { changes: { library_dirs: dirs.value.split('\n').map((x) => x.trim()).filter(Boolean),
@@ -1053,18 +1053,21 @@ studio.addEventListener('drop', (e) => {
 // ------------------------------------------------------------------ the gestures of the family
 function gestures() {
   const mine = (x) => x.app === 'phidias' && x.kind === 'project';
+  const here = (xs) => !!state.project && (!xs.length || (xs.length === 1 && mine(xs[0]) && xs[0].id === state.project.id));       // what is done to the open project
   window.hoardGestures = Object.assign(window.hoardGestures || {}, {
     ctrlK: true,
     open: (x) => { if (!mine(x)) return false; openProject(x.id); return true; },
     actions: [
-      { id: 'zone', title: { es: 'Esculpir una zona', en: 'Sculpt a zone' }, icon: 'plus', keywords: 'textura relieve madera piedra', when: (xs) => !xs.length && !!state.project, run: () => { sheet('relief'); relief.pick(); } },
+      { id: 'zone', title: { es: 'Esculpir una zona', en: 'Sculpt a zone' }, icon: 'plus', keywords: 'textura relieve madera piedra', when: (xs) => here(xs), run: () => { sheet('relief'); relief.pick(); } },
       { id: 'sculpt', title: { es: 'Esculpir', en: 'Sculpt' }, icon: 'mesh', keywords: 'alta resolución', when: (xs) => xs.length === 1 && mine(xs[0]), run: async ([x]) => { if (state.project?.id !== x.id) await openProject(x.id); startJob('sculpt_start'); } },
       { id: 'variant', title: { es: 'Crear variante', en: 'Create variant' }, icon: 'copy', when: (xs) => xs.length === 1 && mine(xs[0]), run: async ([x]) => { try { const v = await call('project_variant', { project_id: x.id }); setProject(v); loadProjects(); } catch (error) { fail(error); } } },
       { id: 'open-file', title: { es: 'Abrir un archivo', en: 'Open a file' }, icon: 'open', when: (xs) => !xs.length, run: () => $('open-file').click() },
-      ...[['relief', 'Relieve', 'Relief'], ['pieces', 'Piezas', 'Parts'], ['print', 'Impresión', 'Printing'], ['results', 'Resultados', 'Results']].map(([key, es, en]) => ({ id: `sheet-${key}`, title: { es, en }, group: t('Ir a'), icon: 'open', when: (xs) => !xs.length && !!state.project, run: () => sheet(key) })),
+      ...[['relief', 'Relieve', 'Relief'], ['pieces', 'Piezas', 'Parts'], ['print', 'Impresión', 'Printing'], ['results', 'Resultados', 'Results']].map(([key, es, en]) => ({ id: `sheet-${key}`, title: { es, en }, group: t('Ir a'), icon: 'open', when: (xs) => here(xs), run: () => sheet(key) })),
+      ...[['btn-close', 'Cerrar malla', 'Close mesh', 'solido estanco watertight'], ['btn-split', 'Partir sólido', 'Split solid', 'cortar cut'], ['btn-remodel', 'Remodelar', 'Remodel', 'blender quads'], ['btn-asset', 'Preparar asset', 'Prepare asset', 'juego game glb fbx'], ['compare-project', 'Comparar', 'Compare', 'medidas'], ['btn-direct', 'Esculpir con IA', 'Sculpt with AI', ''], ['btn-remodel-ai', 'Remodelar con IA', 'Remodel with AI', '']]
+        .map(([id, es, en, keywords]) => ({ id, title: { es, en }, keywords, group: t('Resultados'), icon: 'mesh', when: (xs) => here(xs) && !$(id).disabled && !$(id).hidden, run: () => { sheet('results'); $(id).click(); } })),
     ],
   });
-  window.hoardGestures.provide?.('phidias-projects', (text) => text.trim().length < 2 ? [] : state.projects.filter((p) => p.name.toLocaleLowerCase(lang).includes(text.trim().toLocaleLowerCase(lang))).slice(0, 8)
+  window.hoardGestures.provide?.('phidias-projects', (text) => text.trim().length < 2 && state.project ? [] : state.projects.filter((p) => p.name.toLocaleLowerCase(lang).includes(text.trim().toLocaleLowerCase(lang))).slice(0, 8)
     .map((p) => ({ group: t('Proyectos'), title: p.name, detail: `${nf.format(p.size_mm)} mm`, icon: 'mesh', always: true, run: () => openProject(p.id) })));
 }
 gestures();
@@ -1092,7 +1095,7 @@ $('btn-download').addEventListener('click', () => {
 $('btn-export').addEventListener('click', async () => {
   try {
     const r = await call('result_export', { project_id: state.project.id, result: state.which === 'remodel' ? 'remodel' : (state.which === 'asset' ? 'asset' : (state.which === 'closed' ? 'closed' : 'sculpt')) });
-    toast(`Guardado en ${r.path}`, 'ok', 9000);
+    toast(t('Guardado en ${path}', { path: r.path }), 'ok', 9000);
   } catch (err) { fail(err); }
 });
 $('bulk-recipe').addEventListener('change', async (ev) => {

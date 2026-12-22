@@ -247,9 +247,7 @@ export function createRelief({ view, call, project, showing, redraw, reload }) {
     const p = project();
     try {
       const { image } = await api(`/api/projects/${p.id}/image`, { method: 'POST', raw: file, type: file.type || 'application/octet-stream' });
-      const longest = Math.max(...(seen?.after.bbox_mm || [p.settings.size_mm]));
-      const size = Math.max(5, Math.round(longest / 2.5));
-      const detail = { size_mm: zone?.detail?.pattern === 'image' ? zone.detail.size_mm : size, depth_mm: 0.8, way: 'out', fade_mm: 0 };
+      const detail = zone?.detail?.pattern === 'image' ? {} : { depth_mm: 0.8, way: 'out', fade_mm: 0 };       // its size: the one that fits
       await save(zone, { image_name: image, detail, ...(zone ? {} : { name: (name || file.name || t('Imagen')).replace(/\.\w+$/, '').slice(0, 60), picks: [spot ? { mode: 'plane', at: spot.at, direction: spot.direction } : { mode: 'side', side: 'front', angle: 25 }] }) });
     } catch (error) { fail(error); }
   }

@@ -14,8 +14,8 @@ milímetros.
 
 ## Qué hace
 
-- **Zonas en cualquier pieza.** Pulsa una cara de un STL, un 3MF o un modelo con texturas y esculpe ahí madera, piedra, ladrillo, escamas u otro de los doce dibujos. Eliges el tamaño, la profundidad, el giro, el borde y si va hacia dentro (las medidas de fuera no cambian), hacia fuera o las dos cosas. Una zona lisa protege lo que tiene que encajar.
-- **Imágenes en relieve.** Suelta un dibujo, un logotipo o un mapa de alturas sobre la pieza y sale en relieve, a su tamaño en milímetros.
+- **Zonas en cualquier pieza.** Pulsa una cara de un STL, un 3MF o un modelo con texturas y esculpe ahí madera, piedra, ladrillo, escamas u otro de los doce dibujos. Eliges el tamaño, la profundidad, el giro, el borde y si va hacia dentro (las medidas de fuera no cambian), hacia fuera o las dos cosas. En una pieza redonda el dibujo la rodea y cierra sin costura. Una zona lisa protege lo que tiene que encajar.
+- **Imágenes en relieve.** Suelta un dibujo, un logotipo o un mapa de alturas sobre la pieza y sale en relieve, a su tamaño en milímetros. Puede rodear la pieza, y el dibujo que hubiera sigue alrededor.
 - **El relieve antes de esculpir.** En **Relieve** se ve en segundos lo que sale y lo que se talla sobre la pieza, con sus medidas, su volumen y su peso impreso antes y después.
 - **Propuestas.** Lo que propone un agente se ve sobre la pieza y se conserva, se descarta o se deshace cambio a cambio.
 - **Cortar para imprimir.** Abre una figura (STL, 3MF, OBJ, PLY, GLB, glTF o DAE) y propone por dónde partirla: cuellos, muñecas, colas, el nacimiento de cada miembro y lo que no cabe en la cama, con el soporte que quita cada corte.

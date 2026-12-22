@@ -200,7 +200,9 @@ Las direcciones de familia abren proyectos, entradas de biblioteca, materiales y
 
 ## Detalle en cualquier pieza
 
-`part_detail` abre un STL, 3MF, OBJ o GLB, cubre sus lados con un dibujo y lanza el esculpido. Para elegir dónde: `project_create`, `zone_set` y `relief_look`. Las zonas se dicen con `picks`: un punto `at` en milímetros de la pieza (su esquina más baja es 0, 0, 0) con `mode` `surface`, `plane`, `facing` o `body`, o un lado con `{"mode": "side", "side": "front"}`. `way: "in"` talla sin cambiar las medidas de fuera. `smooth: true` deja lisa una zona que tiene que encajar. `image` pone una imagen en relieve; `image_on_part` lo hace en un paso.
+`part_detail` abre un STL, 3MF, OBJ o GLB, cubre sus lados con un dibujo y lanza el esculpido. Para elegir dónde: `project_create`, `zone_set` y `relief_look`. Las zonas se dicen con `picks`: un punto `at` en milímetros de la pieza (su esquina más baja es 0, 0, 0) con `mode` `surface`, `plane`, `facing` o `body`, o un lado con `{"mode": "side", "side": "front"}`. `way: "in"` talla sin cambiar las medidas de fuera. `smooth: true` deja lisa una zona que tiene que encajar. `image` pone una imagen en relieve; `image_on_part` lo hace en un paso: sin `size_mm` elige el tamaño que cabe, y con `side: "sides"` la imagen rodea la pieza, centrada delante.
+
+Cuando una zona da toda la vuelta (`side: "sides"` en una maceta, un pomo o una caja), el dibujo sigue el contorno y cierra sin costura. Una imagen puesta sobre una zona con dibujo no lo borra: el dibujo sigue alrededor.
 
 `relief_look` devuelve en segundos la imagen (ámbar lo que sale, rojo lo que se talla), los milímetros y los gramos, sin escribir nada. Míralo antes de `sculpt_start`.
 

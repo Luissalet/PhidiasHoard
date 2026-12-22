@@ -17,7 +17,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-from . import patterns
+from . import patterns, wrap
 from .meshio import Material, Scene
 from .refine import edge_ids
 
@@ -44,7 +44,7 @@ def clean_detail(value: Any) -> Optional[dict]:
         given = value.get(key)
         return round(float(np.clip(float(default if given is None else given), low, high)), 3)
 
-    out = {"pattern": name, "size_mm": number("size_mm", 30.0 if name == "image" else 3.0, 0.3, 400.0), "depth_mm": number("depth_mm", 0.5, 0.0, 10.0),
+    out = {"pattern": name, "size_mm": number("size_mm", 30.0 if name == "image" else 3.0, 0.3, 2000.0), "depth_mm": number("depth_mm", 0.5, 0.0, 10.0),
            "way": way, "fade_mm": number("fade_mm", 0.8, 0.0, 30.0), "turn": number("turn", 0.0, -360.0, 360.0)}
     if name == "image":
         out["image"] = str(value["image"])
@@ -201,6 +201,26 @@ def frame_of(normal: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return right, np.cross(n, right)
 
 
+def lie(surface: Surface, sel: np.ndarray, points: np.ndarray, areas: np.ndarray) -> dict:
+    """Where a picture lies on some triangles: flat in front of them, or round the part when they go all the way round."""
+    faces, normals = surface.scene.F[sel], surface.normals[sel]
+    normal = (normals * areas[sel][:, None]).sum(0)
+    corners = points[faces].reshape(-1, 3)
+    if np.linalg.norm(normal) < 0.35 * areas[sel].sum():
+        way = wrap.around(points, faces, normals, areas[sel])
+        if way:
+            return {"round": way, "room": (0.42 * way["length"], float(way["up"][-1]))}          # in sight from the front, all of it
+    right, up = frame_of(normal)
+    u, v = corners @ right, corners @ up
+    return {"right": right, "up": up, "middle": right * (u.min() + u.max()) / 2 + up * (v.min() + v.max()) / 2, "room": (float(np.ptp(u)), float(np.ptp(v)))}
+
+
+def fitting(room: tuple[float, float], wide: int, tall: int) -> float:
+    """The longest side, in millimetres, of a picture that leaves some margin on its face."""
+    longest = max(wide, tall)
+    return max(2.0, round(0.8 * min(room[0] * longest / wide, room[1] * longest / tall) * 2) / 2)
+
+
 def painted(surface: Surface, zones: list[dict], scale: float, picture=None) -> tuple[Scene, dict[str, dict]]:
     """The scene with each zone as a material of its own, and the detail of each. A later zone covers an earlier one.
     ``picture(name)`` gives the heights (-1..1 or 0..1) of an image detail."""
@@ -219,7 +239,9 @@ def painted(surface: Surface, zones: list[dict], scale: float, picture=None) -> 
         while name in taken:
             name += " (zona)"
         taken.add(name)
-        materials.append(Material(name, color=tuple(zone.get("color") or COLORS[k % len(COLORS)])))
+        color = tuple(zone.get("color") or COLORS[k % len(COLORS)])
+        materials.append(Material(name, color=color))
+        before = M[sel].copy()
         M[sel] = len(materials) - 1
         detail = zone.get("detail")
         if detail and detail["depth_mm"] > 0:
@@ -228,20 +250,33 @@ def painted(surface: Surface, zones: list[dict], scale: float, picture=None) -> 
                 heights = picture(detail["image"]) if picture else None
                 if heights is None:
                     continue
-                normal = (surface.normals[sel] * areas[sel][:, None]).sum(0)
-                right, up = frame_of(normal)
-                corners = points[scene.F[sel]].reshape(-1, 3)
-                u, v = corners @ right, corners @ up
-                middle = right * (u.min() + u.max()) / 2 + up * (v.min() + v.max()) / 2
-                detail.update(heights=heights, right=right, up=up, middle=middle)
+                detail.update(heights=heights, **lie(surface, sel, points, areas))
+            else:
+                detail["round"] = wrap.around(points, scene.F[sel], surface.normals[sel], areas[sel])
             details[name] = detail
+            if detail["pattern"] == "image":               # a picture lies on what was already there: the pattern goes on around it
+                for index in np.unique(before):
+                    under = materials[index].name
+                    if details.get(under, {}).get("pattern", "image") == "image":
+                        continue
+                    part = f"{name} ({under})"
+                    while part in taken:
+                        part += " (zona)"
+                    taken.add(part)
+                    materials.append(Material(part, color=color))
+                    M[np.nonzero(sel)[0][before == index]] = len(materials) - 1
+                    details[part] = {**detail, "under": under}
     return replace(scene, M=M, materials=materials), details
 
 
 def picture_uv(points: np.ndarray, detail: dict) -> np.ndarray:
     """Where each point (millimetres) falls on the picture of a zone: 0..1 inside it, origin bottom-left."""
-    d = points - detail["middle"]
-    x, y = d @ detail["right"] - detail["shift"][0], d @ detail["up"] - detail["shift"][1]
+    if detail.get("round"):
+        x, y = wrap.place(points, detail["round"])
+        x, y = x * detail["round"]["length"] - detail["shift"][0], y - detail["round"]["middle"] - detail["shift"][1]
+    else:
+        d = points - detail["middle"]
+        x, y = d @ detail["right"] - detail["shift"][0], d @ detail["up"] - detail["shift"][1]
     t = np.radians(detail["turn"])
     x, y = x * np.cos(t) + y * np.sin(t), -x * np.sin(t) + y * np.cos(t)
     h, w = detail["heights"].shape

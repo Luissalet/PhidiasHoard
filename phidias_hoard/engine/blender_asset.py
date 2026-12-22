@@ -34,7 +34,7 @@ def select_only(obj):
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-if hasattr(bpy.ops.wm, "ply_import"):
+if "ply_import" in dir(bpy.ops.wm):
     bpy.ops.wm.ply_import(filepath=str(root / "high.ply"))
 else:                                                   # Blender 3.x
     bpy.ops.import_mesh.ply(filepath=str(root / "high.ply"))

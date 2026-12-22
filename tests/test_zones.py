@@ -127,3 +127,63 @@ def test_a_side_is_the_outside_and_not_the_walls_of_a_pocket():
     around = np.nonzero(surface.pick(zones.clean_pick({"mode": "side", "side": "sides"}), 1.0))[0]
     assert len(front) == 2 and np.allclose(P[F[front]][..., 1], 0)
     assert len(around) == 8 and around.max() < 10
+
+
+def face_normals_areas(P, F):
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    size = np.linalg.norm(n, axis=1)
+    return n / size[:, None], size / 2
+
+
+def pot(sides=48, low=30.0, high=40.0, tall=60.0):
+    a = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    rings = [np.stack([r * np.cos(a), r * np.sin(a), np.full(sides, z)], 1) for r, z in ((low, 0.0), (high, tall))]
+    P = np.concatenate([*rings, [[0, 0, 0], [0, 0, tall]]]) + [50, 50, 0]
+    k = np.arange(sides); n = (k + 1) % sides
+    F = np.concatenate([np.stack([k, n, k + sides], 1), np.stack([n, n + sides, k + sides], 1), np.stack([n, k, np.full(sides, 2 * sides)], 1),
+                        np.stack([k + sides, n + sides, np.full(sides, 2 * sides + 1)], 1)])
+    return P, F.astype(np.int32)
+
+
+def test_a_drawing_goes_round_a_part_and_closes_round_the_back(client, tmp_path):
+    from phidias_hoard.engine import wrap
+
+    P, F = pot()
+    normals, areas = face_normals_areas(P, F)
+    way = wrap.around(P, F, normals, areas)
+    assert way["length"] == pytest.approx(2 * np.pi * 35, rel=0.02)
+    back = np.array([[50 + s * 0.02, 50 + 35, 30.0] for s in (-1, 1)])
+    seen = wrap.height("bricks", back, np.array([[0, 1, 0.0]] * 2), 8, way)
+    assert abs(seen[0] - seen[1]) < 0.02
+    assert wrap.around(CUBE_P.astype(float), CUBE_F[4:6], *(v[4:6] for v in face_normals_areas(CUBE_P.astype(float), CUBE_F))) is None          # one face goes round nothing
+    box = wrap.around(CUBE_P.astype(float), CUBE_F, *face_normals_areas(CUBE_P.astype(float), CUBE_F))
+    assert box["length"] == pytest.approx(2 * (60 + 30), rel=0.02)                    # a box has its corners
+
+    export.write_stl(tmp_path / "maceta.stl", P, F, "maceta")
+    drawing = Image.new("RGB", (300, 100), "white")
+    ImageDraw.Draw(drawing).rectangle([20, 20, 280, 80], fill="black")
+    drawing.save(tmp_path / "cartel.png")
+    pid = call(client, "project_create", source=str(tmp_path / "maceta.stl"))["id"]
+    call(client, "image_on_part", project_id=pid, path=str(tmp_path / "cartel.png"), side="sides", depth_mm=1)
+    size = client.svc.store.get(pid)["zones"][0]["detail"]["size_mm"]
+    assert 60 < size < 80                                                            # as wide as what is seen from the front
+    seen = client.post(f"/api/projects/{pid}/relief", json={}).json()
+    assert seen["out_mm"] == pytest.approx(1, abs=0.05) and seen["in_mm"] == 0
+
+
+def test_a_pattern_goes_on_around_a_picture(client, tmp_path):
+    drawing = Image.new("RGB", (100, 100), "white")
+    ImageDraw.Draw(drawing).rectangle([10, 10, 90, 90], fill="black")
+    drawing.save(tmp_path / "sello.png")
+    pid = call(client, "project_create", source=str(client.part))["id"]
+    call(client, "zone_set", project_id=pid, name="Frente", picks=[{"mode": "side", "side": "front"}], detail={"pattern": "rock", "size_mm": 5, "depth_mm": 1, "way": "in", "fade_mm": 1})
+    call(client, "image_on_part", project_id=pid, path=str(tmp_path / "sello.png"), side="front", size_mm=15, depth_mm=1)
+    call(client, "sculpt_start", project_id=pid)
+    P, F = client.svc.mesh(pid, "sculpt")
+    P = P - [0, P[:, 1].max() - 30, 0]
+    near = P[(P[:, 0] > 2) & (P[:, 0] < 58) & (P[:, 2] > 2) & (P[:, 2] < 38) & (P[:, 1] < 5)]
+    middle = (np.abs(near[:, 0] - 30) < 5) & (np.abs(near[:, 2] - 20) < 5)
+    away = (np.abs(near[:, 0] - 30) > 10)
+    assert np.allclose(near[middle, 1], -1, atol=0.02)                               # the seal, flat and raised
+    assert near[away, 1].max() > 0.6 and near[away, 1].min() > -0.01                 # and the rock beside it, cut
+    assert sculpt.open_edges(F, len(P)) == 0

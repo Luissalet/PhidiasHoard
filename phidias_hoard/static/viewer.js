@@ -48,6 +48,7 @@ export function createView(host, svg) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    if (w < 700) camera.setViewOffset(w, h, 0, 22, w, h); else camera.clearViewOffset();       // the bar of views is under the part
     camera.updateProjectionMatrix();
     dirty = true;
   }
@@ -154,7 +155,7 @@ export function createView(host, svg) {
   function look(name) {
     if (!box) return;
     const centre = box.getCenter(new THREE.Vector3());
-    const d = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.08 * Math.max(1, 0.95 / Math.min(1, camera.aspect || 1));
+    const d = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (host.clientWidth < 700 ? 1.22 : 1.08) * Math.max(1, 0.95 / Math.min(1, camera.aspect || 1));
     controls.target.copy(centre);
     camera.position.copy(centre).add(new THREE.Vector3(...VIEWS[name]).normalize().multiplyScalar(d));
     camera.near = d / 200; camera.far = d * 20;

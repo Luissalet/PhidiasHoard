@@ -16,11 +16,13 @@ src, dst = argv[0], argv[1]
 voxel, shell, max_faces = float(argv[2]), float(argv[3]), int(argv[4])
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-if hasattr(bpy.ops.wm, "ply_import"):
+if "ply_import" in dir(bpy.ops.wm):
     bpy.ops.wm.ply_import(filepath=src)
 else:                                                   # Blender 3.x
     bpy.ops.import_mesh.ply(filepath=src)
 obj = bpy.context.selected_objects[0]
+if obj.data.users > 1:                                  # Blender 4.0 leaves the read mesh shared, and modifiers need their own
+    obj.data = obj.data.copy()
 bpy.context.view_layer.objects.active = obj
 print("PHIDIAS in", len(obj.data.polygons), flush=True)
 
@@ -75,7 +77,7 @@ if dst.endswith(".npz"):
     mesh.vertices.foreach_get("co", points.ravel())
     mesh.loop_triangles.foreach_get("vertices", faces.ravel())
     np.savez(dst, points=points, faces=faces)
-elif hasattr(bpy.ops.wm, "stl_export"):
+elif "stl_export" in dir(bpy.ops.wm):
     bpy.ops.wm.stl_export(filepath=dst, export_selected_objects=True, apply_modifiers=True)
 else:
     bpy.ops.export_mesh.stl(filepath=dst, use_selection=True)
