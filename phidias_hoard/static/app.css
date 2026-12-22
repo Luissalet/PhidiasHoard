@@ -61,7 +61,7 @@ h1, h2, p { margin: 0; }
 .h-inspector { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .h-inspector .h-tabs { flex: none; overflow-x: auto; scrollbar-width: none; }
 .h-inspector .h-tabs > button { flex: none; }
-@media (min-width: 761px) { .h-app { --hoard-der: 330px; } .h-inspector .h-tabs { justify-content: space-between; } }
+@media (min-width: 761px) { .h-app { --hoard-der: 330px; } .h-inspector .h-tabs { gap: 0; justify-content: space-between; } .h-inspector .h-tabs > button { padding: 0 5px; } .h-inspector .h-tabs > button::after { left: 5px; right: 5px; } }
 .hoja { flex: 1; min-height: 0; overflow: auto; padding: 0 14px 80px; }
 .card { padding: 12px 0; border-top: 1px solid var(--hoard-linea-suave); display: flex; flex-direction: column; gap: 8px; }
 .hoja > .card:first-of-type { border-top: 0; }

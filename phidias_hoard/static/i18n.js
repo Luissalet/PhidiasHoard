@@ -350,8 +350,6 @@ const english = {
   'Ir a': 'Go to',
   'Receta para todos': 'Recipe for all',
   'Mapas de ${px} px, ocupación UV ${coverage} %': '${px} px maps, UV coverage ${coverage}%',
-  '1 copa con volumen, ${v} mm³': '1 solid crown, ${v} mm³',
-  '${n} copas con volumen, ${v} mm³': '${n} solid crowns, ${v} mm³',
   'Guardar en una carpeta Phidias junto al modelo de origen': 'Save in a Phidias folder beside the source model',
   'es-ES': 'en-GB',
   'en cola': 'queued',
