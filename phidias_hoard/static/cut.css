@@ -68,13 +68,13 @@ html,body{margin:0;height:100%}
 
 @media (max-width:760px){
   .cut-desk{display:none!important}
-  .cut-phone{display:inline-flex}
+  .cut-phone{display:inline-flex;min-width:40px;justify-content:center}
   .cut-name{flex:1;min-width:0;max-width:none;text-align:left;padding:0 4px}
   .h-app>.h-barra{padding:0 6px;gap:2px}
   .h-app>.h-barra .h-crece{display:none}
   .h-herr{flex-wrap:wrap;padding:6px 8px;gap:6px}
   .h-herr>.h-crece{display:none}
-  .h-herr .h-seg{flex:1}.h-herr .h-seg>button{flex:1;padding:0 6px}
+  .h-herr .h-seg{flex:1}.h-herr .h-seg>button{flex:1;padding:0 6px;min-height:40px}
   .cut-open{flex-basis:100%}
   .cut-hint{top:8px;left:8px;font-size:var(--hoard-f1);line-height:17px}
   .cut-eyes{right:8px;bottom:8px}.cut-eyes .h-btn{padding:0 8px}
