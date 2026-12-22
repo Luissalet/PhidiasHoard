@@ -25,8 +25,16 @@ export function createView(host, svg) {
   scene.add(key, key.target);
   const back = new THREE.DirectionalLight(0xffffff, 0.45);
   scene.add(back);
-  const plain = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0, side: THREE.DoubleSide, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const plain = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  // A sculpted surface is seen smooth and an edge stays an edge: the shared normal counts only among small triangles and close to that of their own.
+  plain.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float fine; varying float vFine;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFine = fine;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFine;').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+    { vec3 plane = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); float close = dot(plane, normal); if (close < 0.0) { plane = -plane; close = -close; }
+      normal = normalize(mix(plane, normal, step(0.999, vFine) * smoothstep(0.78, 0.92, close))); nonPerturbedNormal = normal; }`);
+  };
   const tinted = plain.clone();
+  tinted.onBeforeCompile = plain.onBeforeCompile;
   tinted.vertexColors = true;
   const marked = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const lineMat = new THREE.LineBasicMaterial({ color: 0x2a2520, transparent: true, opacity: 0.75 });
@@ -68,6 +76,16 @@ export function createView(host, svg) {
       delta: withDelta ? new Float32Array(buffer, at + head[1] * 12, head[0]) : null };
   };
 
+  /** 1 on the points whose triangles are all small, 0 where a large flat face begins. */
+  function fineness({ points, index }, limit) {
+    const out = new Float32Array(points.length / 3).fill(1), far = limit * limit;
+    for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) {
+      const a = index[i + k] * 3, b = index[i + (k + 1) % 3] * 3, x = points[a] - points[b], y = points[a + 1] - points[b + 1], z = points[a + 2] - points[b + 2];
+      if (x * x + y * y + z * z > far) { out[index[i]] = out[index[i + 1]] = out[index[i + 2]] = 0; break; }
+    }
+    return out;
+  }
+
   /** `delta` true: the buffer brings how far each point goes; `tint` false shows the part as it would be. */
   function show(buffer, { keep = false, delta = false, tint = true } = {}) {
     const data = parse(buffer, delta);
@@ -75,6 +93,8 @@ export function createView(host, svg) {
     geo.setAttribute('position', new THREE.BufferAttribute(data.points, 3));
     geo.setIndex(new THREE.BufferAttribute(data.index, 1));
     geo.computeBoundingBox();
+    geo.computeVertexNormals();
+    geo.setAttribute('fine', new THREE.BufferAttribute(fineness(data, geo.boundingBox.getSize(new THREE.Vector3()).length() / 60), 1));
     if (data.delta) paint(geo, data.delta);
     if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
     mesh = new THREE.Mesh(geo, data.delta && tint ? tinted : plain);
