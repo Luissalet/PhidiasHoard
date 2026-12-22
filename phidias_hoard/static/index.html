@@ -17,7 +17,7 @@
 <div class="h-app" id="app">
   <header class="h-barra h-arriba">
     <i class="h-canal"></i><b class="marca">Phidias</b>
-    <a class="h-btn h-btn-0" href="/scan.html" id="go-scans">Escaneos</a>
+    <nav class="h-seg" id="areas" aria-label="Mesa"><button type="button" aria-pressed="true">Esculpir</button><button type="button" aria-pressed="false" id="go-scans">Escaneos</button><button type="button" aria-pressed="false" id="go-cut">Cortar</button></nav>
     <div class="cabeza" id="project-heading" hidden>
       <h1 class="cabeza-nombre" id="project-title"></h1>
       <a class="nota" id="variant-origin" hidden>Proyecto de origen</a>
@@ -51,7 +51,6 @@
     <div class="pie">
       <button class="h-fila" id="btn-open" type="button">Abrir un archivo</button>
       <button class="h-fila" id="import-family-mesh" type="button">Importar de la familia</button>
-      <a class="h-fila" href="/cut.html" style="text-decoration:none">Cortar para imprimir</a>
       <button class="h-fila" id="btn-settings" type="button">Ajustes</button>
       <button class="h-fila" id="btn-skills" type="button">Procedimientos</button>
       <input type="file" id="open-file" accept=".stl,.3mf,.obj,.glb,.gltf,.dae,.fbx,.blend,.zip" hidden>
@@ -175,7 +174,7 @@
       <section class="card paso" data-step="sculpt"><h2>Esculpido <small id="is-sculpt"></small></h2>
         <div class="row"><button class="h-btn" id="btn-direct" title="El modelo de lenguaje mira cada material, decide cómo esculpirlo, mira la prueba y la rehace">Esculpir con IA</button></div></section>
       <section class="card paso" data-step="closed"><h2>Sólido cerrado <small id="is-closed"></small></h2>
-        <div class="row"><button class="h-btn" id="btn-close" title="Fundir todo en un único sólido estanco con Blender">Cerrar malla</button><button class="h-btn" id="btn-split" type="button">Partir sólido</button></div></section>
+        <div class="row"><button class="h-btn" id="btn-close" title="Fundir todo en un único sólido estanco con Blender">Cerrar malla</button><button class="h-btn" id="btn-split" type="button">Partir sólido</button><button class="h-btn" id="btn-cut" type="button">Cortar en piezas</button></div></section>
       <section class="card" id="print-card" tabindex="-1" hidden>
         <h2>Archivos de impresión</h2>
         <div class="row"><a class="h-btn" id="download-color-3mf">3MF con materiales</a></div>

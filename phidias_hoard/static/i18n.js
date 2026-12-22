@@ -2,6 +2,9 @@ const requested = new URLSearchParams(location.search).get('lang') || navigator.
 export const lang = /^en\b/i.test(requested) ? 'en' : 'es';
 
 const english = {
+  'Cortar': 'Cut',
+  'Cortar en piezas': 'Cut into parts',
+  'Mesa': 'Bench',
   'Asset de juego listo.': 'Game asset ready.',
   'Caras de la malla ligera': 'Faces of the light mesh',
   'Carpeta de Depth Anything V2': 'Depth Anything V2 folder',

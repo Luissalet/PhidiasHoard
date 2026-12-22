@@ -588,7 +588,8 @@ function exportMenu(button = $('export')) {
 
 // ------------------------------------------------------------------ the frame of the page
 $('areas').setAttribute('aria-label', 'Phidias');
-$('areas').append(el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { location.href = `/${location.search}`; } }, tr('sculpt')), el('button', { type: 'button', 'aria-pressed': 'true' }, tr('cut')));
+$('areas').append(el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { location.href = `/${location.search}`; } }, tr('sculpt')),
+  el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { location.href = `/scan.html${location.search}`; } }, lang === 'en' ? 'Scans' : 'Escaneos'), el('button', { type: 'button', 'aria-pressed': 'true' }, tr('cut')));
 for (const [id, name, label] of [['undo', 'undo', 'undo'], ['redo', 'redo', 'redo'], ['go-list', 'list', 'figures'], ['go-side', 'side', 'settings']]) { $(id).append(icon(name)); $(id).setAttribute('aria-label', tr(label)); $(id).title = tr(label); }
 $('export').textContent = tr('export');
 $('make').textContent = tr('make');

@@ -350,8 +350,9 @@ $('measure').onclick = () => { if (S.aim === 'ruler') return aim(null); S.step =
 $('back').onclick = () => { $('app').dataset.ve = $('app').dataset.ve ? '' : 'lateral'; };
 $('to-steps').onclick = () => { $('app').dataset.ve = $('app').dataset.ve === 'inspector' ? '' : 'inspector'; };
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.aim) aim(null); });
-for (const [node, es, en] of [['open', 'Abrir escaneo', 'Open a scan'], ['paint', 'Color', 'Colour'], ['measure', 'Medir', 'Measure'], ['download', 'Descargar', 'Download'], ['sculpt', 'Esculpir', 'Sculpt'], ['back', 'Escaneos', 'Scans'], ['to-steps', 'Pasos', 'Steps'], ['go-studio', 'Esculpir', 'Sculpt'], ['here', 'Escaneos', 'Scans']]) $(node).textContent = L(es, en);
-$('go-studio').onclick = () => { location.href = '/'; };
+for (const [node, es, en] of [['open', 'Abrir escaneo', 'Open a scan'], ['paint', 'Color', 'Colour'], ['measure', 'Medir', 'Measure'], ['download', 'Descargar', 'Download'], ['sculpt', 'Esculpir', 'Sculpt'], ['back', 'Escaneos', 'Scans'], ['to-steps', 'Pasos', 'Steps'], ['go-studio', 'Esculpir', 'Sculpt'], ['go-cut', 'Cortar', 'Cut'], ['here', 'Escaneos', 'Scans']]) $(node).textContent = L(es, en);
+$('go-studio').onclick = () => { location.href = `/${location.search}`; };
+$('go-cut').onclick = () => { location.href = `/cut.html${location.search}`; };
 $('angles').setAttribute('aria-label', L('Desde dónde', 'From where'));
 $('angles').append(...[['iso', L('Tres cuartos', 'Three quarters')], ['front', L('Frente', 'Front')], ['side', L('Lado', 'Side')], ['top', L('Arriba', 'Top')]].map(([k, text]) => el('button', { type: 'button', text, onclick: () => view.look(k) })));
 $('empty').append(el('b', { text: L('Suelta aquí un escaneo', 'Drop a scan here') }), el('span', { text: 'PLY, OBJ, GLB, STL, XYZ' }));

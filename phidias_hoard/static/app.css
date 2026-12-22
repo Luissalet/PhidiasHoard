@@ -183,6 +183,7 @@ img.sheet { width: 100%; border-radius: 3px; }
   .dibujos { grid-template-columns: repeat(7, minmax(0, 1fr)); } .regla { grid-template-columns: 84px minmax(0, 1fr) 64px; }
   .bulk, .mat .menr, .mat .mctl { gap: 8px; }
   .proyecto > .fuera { opacity: 1; top: 6px; width: 40px; }
+  .h-app[data-abierto] #areas { display: none; }
   .cabeza { flex: 1; } .cabeza a, .job-bar { display: none; }
   .surface-report { grid-template-columns: minmax(0, 1fr); } .compare-controls { flex-wrap: wrap; }
 }

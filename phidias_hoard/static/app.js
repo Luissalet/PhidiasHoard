@@ -390,6 +390,7 @@ function refreshButtons() {
   drawAssetFiles(p, r);
   $('print-card').hidden = !p || !r.sculpt;
   $('btn-split').disabled = busy || !r.closed?.watertight;
+  $('btn-cut').disabled = busy || !(r.closed || r.sculpt);
   $('print-pieces').hidden = !r.split;
   if (p && r.sculpt) {
     const url = `/api/projects/${p.id}/print/`;
@@ -1063,7 +1064,7 @@ function gestures() {
       { id: 'variant', title: { es: 'Crear variante', en: 'Create variant' }, icon: 'copy', when: (xs) => xs.length === 1 && mine(xs[0]), run: async ([x]) => { try { const v = await call('project_variant', { project_id: x.id }); setProject(v); loadProjects(); } catch (error) { fail(error); } } },
       { id: 'open-file', title: { es: 'Abrir un archivo', en: 'Open a file' }, icon: 'open', when: (xs) => !xs.length, run: () => $('open-file').click() },
       ...[['relief', 'Relieve', 'Relief'], ['pieces', 'Piezas', 'Parts'], ['print', 'Impresión', 'Printing'], ['results', 'Resultados', 'Results']].map(([key, es, en]) => ({ id: `sheet-${key}`, title: { es, en }, group: t('Ir a'), icon: 'open', when: (xs) => here(xs), run: () => sheet(key) })),
-      ...[['btn-close', 'Cerrar malla', 'Close mesh', 'solido estanco watertight'], ['btn-split', 'Partir sólido', 'Split solid', 'cortar cut'], ['btn-remodel', 'Remodelar', 'Remodel', 'blender quads'], ['btn-asset', 'Preparar asset', 'Prepare asset', 'juego game glb fbx'], ['compare-project', 'Comparar', 'Compare', 'medidas'], ['btn-direct', 'Esculpir con IA', 'Sculpt with AI', ''], ['btn-remodel-ai', 'Remodelar con IA', 'Remodel with AI', '']]
+      ...[['btn-close', 'Cerrar malla', 'Close mesh', 'solido estanco watertight'], ['btn-split', 'Partir sólido', 'Split solid', 'mitad half'], ['btn-cut', 'Cortar en piezas', 'Cut into parts', 'cortar imprimir juntas cama joints bed'], ['btn-remodel', 'Remodelar', 'Remodel', 'blender quads'], ['btn-asset', 'Preparar asset', 'Prepare asset', 'juego game glb fbx'], ['compare-project', 'Comparar', 'Compare', 'medidas'], ['btn-direct', 'Esculpir con IA', 'Sculpt with AI', ''], ['btn-remodel-ai', 'Remodelar con IA', 'Remodel with AI', '']]
         .map(([id, es, en, keywords]) => ({ id, title: { es, en }, keywords, group: t('Resultados'), icon: 'mesh', when: (xs) => here(xs) && !$(id).disabled && !$(id).hidden, run: () => { sheet('results'); $(id).click(); } })),
     ],
   });
@@ -1074,6 +1075,9 @@ gestures();
 document.addEventListener('hoard-gestures', gestures);
 $('btn-find').addEventListener('click', () => window.hoardGestures?.palette?.({ things: [] }));
 $('btn-theme').addEventListener('click', () => window.switchTheme());
+$('go-scans').addEventListener('click', () => { location.href = `/scan.html${location.search}`; });
+$('go-cut').addEventListener('click', () => { location.href = `/cut.html${location.search}`; });
+$('btn-cut').addEventListener('click', () => { const query = new URLSearchParams(location.search); query.set('project', state.project.id); location.href = `/cut.html?${query}`; });
 $('btn-side').addEventListener('click', () => { setProject(null); });
 $('btn-dims').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); view.setDims(on); });
 for (const b of document.querySelectorAll('[data-look-from]')) b.addEventListener('click', () => view.look(b.dataset.lookFrom));
