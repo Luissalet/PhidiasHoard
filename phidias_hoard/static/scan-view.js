@@ -32,6 +32,7 @@ export function createView(host, marks) {
   const plain = make({}), painted = make({ vertexColors: true });
   const inside = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
   let left = null, right = null, share = null, dirty = true, centre = new THREE.Vector3(), radius = 1, box = null, ruler = [], dims = true;
+  let posed = null;  // the fixed view on screen, while nobody has turned the piece
 
   function theme() { plain.color.copy(css('--pieza')); inside.color.copy(css('--quita')); dirty = true; }
   theme();
@@ -40,7 +41,9 @@ export function createView(host, marks) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+    if (posed && right) look(posed);
   }).observe(host);
+  controls.addEventListener('start', () => { posed = null; });
   controls.addEventListener('change', () => { dirty = true; });
 
   function frame() {
@@ -113,15 +116,16 @@ export function createView(host, marks) {
   function look(name) {
     const way = new THREE.Vector3(...ANGLES[name]).normalize(), at = new THREE.Vector3();
     let d = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / camera.aspect : 1.12);
+    posed = name;
     controls.target.copy(centre);
     camera.near = radius / 200; camera.far = radius * 60; camera.updateProjectionMatrix();
-    // As close as the piece and its measures allow: its box takes up to 86 % of the height or 78 % of the width
+    // As close as the piece and its measures allow: its box takes up to 86 % of the height or 78 % of the width (66 on a phone, where the figures need the margin)
     for (let turn = 0; turn < 4; turn++) {
       camera.position.copy(centre).addScaledVector(way, d); camera.lookAt(centre); camera.updateMatrixWorld();
       let most = 0;
       for (let k = 0; k < 8; k++) {
         at.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(camera);
-        most = Math.max(most, Math.abs(at.y) / 0.86, Math.abs(at.x) / 0.78);
+        most = Math.max(most, Math.abs(at.y) / 0.86, Math.abs(at.x) / (camera.aspect < 1 ? 0.66 : 0.78));
       }
       if (!(most > 0)) break;
       d = Math.max(d * most, radius * 1.2);
