@@ -213,6 +213,10 @@
         <div class="row" id="sent-results"></div>
         <p class="nota" id="scan-source" hidden></p>
       </section>
+      <section class="card">
+        <div class="row"><b class="h-crece">Personaje</b><button class="h-btn" id="pick-character" type="button">Elegir personaje</button></div>
+        <hoard-made-from id="who"></hoard-made-from>
+      </section>
       <section id="related-card" tabindex="-1" hidden><hoard-related id="related" limit="6"></hoard-related></section>
     </div>
   </aside>
@@ -222,6 +226,7 @@
   <div id="arrival-status" class="sr-only" role="status" aria-atomic="true"></div>
   <div id="toasts" class="toasts"></div>
   <script type="module" src="/api/family/related.js"></script>
+  <script type="module" src="/api/family/world.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

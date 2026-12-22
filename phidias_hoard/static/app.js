@@ -4,6 +4,7 @@ import { createRelief } from '/relief.js';
 import { $, el, api, toast, fail, fmtDate, modal, confirmBox, askText, nf, store } from '/ui.js';
 import { arrive, copyAddress, followRelated, linkText, readRoute } from '/family.js';
 import { lang, t, translateStatic } from '/i18n.js';
+import { link as linkCharacter, whoCard, wishField } from '/who.js';
 
 translateStatic();
 
@@ -204,7 +205,9 @@ function setRoute(hash) {
   if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
 }
 
+const drawWho = whoCard(() => state.project);
 function drawRelated(p) {
+  drawWho(p);
   $('related-card').hidden = !p;
   related.toggleAttribute('data-private', !p || !!(p.private || p.archived || p.job));
   if (p?.addresses?.project) related.setAttribute('uri', p.addresses.project);
@@ -505,23 +508,27 @@ function drawDirector() {
 }
 
 async function startRemodelDirect() {
-  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: t('Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)') });
+  const field = wishField('Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)');
   const r = await modal({ title: t('Remodelar con IA'), body: [
-    el('p', { text: t('Decide qué es cada pieza, mira la construcción junto al original y la corrige. Cambia lo elegido en Piezas.') }), wish],
+    el('p', { text: t('Decide qué es cada pieza, mira la construcción junto al original y la corrige. Cambia lo elegido en Piezas.') }), ...field.nodes],
     buttons: [{ label: t('Cancelar'), value: null }, { label: t('Empezar'), value: 'ok', kind: 'primary' }] });
   if (!r) return;
-  try { watchJob((await call('remodel_start', { project_id: state.project.id, direct: true, wish: wish.value })).id); } catch (err) { fail(err); }
+  try {
+    watchJob((await call('remodel_start', { project_id: state.project.id, direct: true, wish: field.wish.value })).id);
+    if (field.who) await linkCharacter(state.project, field.who);
+  } catch (err) { fail(err); }
 }
 
 async function startDirect() {
-  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: t('Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)') });
+  const field = wishField('Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)');
   const r = await modal({ title: t('Esculpir con IA'), body: [
-    el('p', { text: t('Decide cada material, mira la prueba junto al original y la corrige. Cambia las recetas actuales.') }), wish],
+    el('p', { text: t('Decide cada material, mira la prueba junto al original y la corrige. Cambia las recetas actuales.') }), ...field.nodes],
     buttons: [{ label: t('Cancelar'), value: null }, { label: t('Empezar'), value: 'ok', kind: 'primary' }] });
   if (!r) return;
   try {
     await flushSettings();
-    watchJob((await call('direct_start', { project_id: state.project.id, wish: wish.value })).id);
+    watchJob((await call('direct_start', { project_id: state.project.id, wish: field.wish.value })).id);
+    if (field.who) await linkCharacter(state.project, field.who);
   } catch (err) { fail(err); }
 }
 
