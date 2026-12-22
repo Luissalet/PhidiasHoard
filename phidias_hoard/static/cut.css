@@ -83,3 +83,4 @@ html,body{margin:0;height:100%}
   .cut-line{height:46px}.cut-line .h-cas{width:22px;height:22px;background-size:22px}
   .cut-table td{height:54px}.cut-table input{height:30px}
 }
+#state { padding-left: 72px; }   /* the assistant sits at that corner */

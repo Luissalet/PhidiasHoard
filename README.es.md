@@ -235,7 +235,7 @@ La inferencia se ejecuta en el PC por CPU.
   carpeta del proyecto para poder abrirla otra vez sin convertirla. El original no se modifica.
 - El relieve basado en texturas depende de lo que contenga la textura. Los colores planos quedan lisos con la
   receta `relief` y un atlas horneado sin mapas de normales puede dar menos detalle que las texturas originales.
-- El sólido cerrado pierde el detalle más fino que su tamaño de vóxel. Comprueba los soportes y la posibilidad
+- Un esculpido con bordes abiertos pierde al cerrarlo el detalle más fino que el tamaño de vóxel. Comprueba los soportes y la posibilidad
   de impresión en el laminador.
 - El asset de juego no lleva mapa de color: usa un material gris neutro. El FBX incluye el mapa de normales. El mapa de oclusión va en
   el glTF y en un PNG.

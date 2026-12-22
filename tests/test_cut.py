@@ -342,3 +342,13 @@ def test_points_are_told_inside_from_outside_with_either_kernel():
     many = np.random.default_rng(2).random((400, 3)) * 12 - 1
     want = np.all((many > 0) & (many < 10), axis=1) & ~np.all((many[:, :2] > 3) & (many[:, :2] < 7), axis=1)
     assert np.array_equal(section.holds(body, many), want)
+
+
+def test_a_project_goes_on_with_its_cuts_until_its_result_changes(tmp_path):
+    results = {"closed": {"at": 1.0}}
+    cuts = Cuts(tmp_path / "cuts", mesh_of=lambda *_: mesh_of(figure()), project_of=lambda pid: {"id": pid, "name": "Persona", "results": results})
+    assert cuts.again("p1") is None
+    doc = cuts.open(project_id="p1", wait=True)
+    assert cuts.again("p1")["id"] == doc["id"] and cuts.again("p2") is None
+    results["closed"] = {"at": 2.0}
+    assert cuts.again("p1") is None

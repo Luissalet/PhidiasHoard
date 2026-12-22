@@ -146,6 +146,10 @@ class UndoArgs(CutId):
 
 def _open(svc, a: OpenArgs) -> dict[str, Any]:
     cuts = cuts_of(svc)
+    if a.project_id and not (a.size_mm or a.up or a.bed_mm or a.name):
+        same = cuts.again(a.project_id)
+        if same:
+            return _short(cuts.public(same)) if a.wait else {"cut": cuts.public(same), "job": None}
     last = next((c["bed"] for c in cuts.list() if c.get("bed")), None)
     bed = {"id": "", "name": "", "size": a.bed_mm} if a.bed_mm else last
     out = cuts.open(path=a.path, project_id=a.project_id, name=a.name, size_mm=a.size_mm, uri=a.uri, bed=bed, up=a.up, wait=a.wait)

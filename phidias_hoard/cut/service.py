@@ -102,6 +102,16 @@ class Cuts:
             return self._save(doc)
 
     # opening --------------------------------------------------------------------------------------------------------
+    def again(self, project_id: str) -> Optional[dict[str, Any]]:
+        """The figure already opened from what that project has now, to go on with its cuts."""
+        results = self.project_of(project_id).get("results", {}) if self.project_of else {}
+        result = next((r for r in ("closed", "sculpt") if r in results), "")
+        now = {"project": project_id, "result": result, "made_at": (results.get(result) or {}).get("at")}
+        if not now["made_at"]:
+            return None
+        found = next((d for d in self.list() if d.get("state") == "ready" and all(d["source"].get(k) == v for k, v in now.items())), None)
+        return self._save(found) if found else None
+
     def open(self, *, path: str = "", project_id: str = "", result: str = "", name: str = "", size_mm: float = 0, uri: str = "",
              bed: Optional[dict[str, Any]] = None, up: str = "", wait: bool = False) -> dict[str, Any]:
         solid.kernel()
@@ -113,7 +123,8 @@ class Cuts:
             result = result or next((r for r in ("closed", "sculpt") if r in project.get("results", {})), "")
             if not result:
                 raise PhidiasError("invalid", "Ese proyecto todavía no tiene un resultado que cortar.", "Esculpe y cierra la malla antes.")
-            source.update(project=project_id, result=result, uri=f"hoard://phidias/project/{project_id}")
+            made_at = (project.get("results", {}).get(result) or {}).get("at")
+            source.update(project=project_id, result=result, uri=f"hoard://phidias/project/{project_id}", made_at=made_at)
             name = name or project["name"]
         else:
             file = Path(path).expanduser()
