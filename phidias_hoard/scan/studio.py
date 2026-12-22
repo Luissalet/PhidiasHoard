@@ -239,6 +239,8 @@ class Scans:
         report: dict[str, Any] = {}
         cloud = files.colour_points(raw, P, F)
         if F is None:
+            if len(P) < 100:
+                raise PhidiasError("invalid", _two(f"La nube solo tiene {len(P)} puntos: no hay superficie que sacar.", f"The cloud has only {len(P)} points: there is no surface to find."))
             say("surface", 0.1)
             N = None if raw.N is None else geom.unit(raw.N @ files.basis(up).T)
             P, F, report = pipeline.from_cloud(P, N, lambda x: say("surface", 0.1 + 0.4 * x))

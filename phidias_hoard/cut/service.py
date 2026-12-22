@@ -5,6 +5,7 @@ that can be undone. The parts are always rebuilt from the original solid and tha
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import shutil
@@ -41,6 +42,9 @@ class Cuts:
         self._pool = ThreadPoolExecutor(1, thread_name_prefix="phidias-cut")
         self._lock = threading.RLock()
         self._cache: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
+        for doc in self.list():                              # the app was closed while these were being opened
+            if doc.get("state") == "opening":
+                self._start("open", doc["id"], self._do_open)
 
     # the documents --------------------------------------------------------------------------------------------------
     def dir(self, cid: str) -> Path:
@@ -160,14 +164,20 @@ class Cuts:
             say("haciendo un sólido", 0.2)
             made = solid.to_solid(P, data["F"], data["colours"], data["palette"])
             u = solid.unpack(made.body)
-            np.savez(folder / "solid.npz", P=u["P"].astype(np.float32), F=u["F"].astype(np.uint32), C=u["colour"].astype(np.uint16),
+            np.savez(folder / "solid.new.npz", P=u["P"].astype(np.float32), F=u["F"].astype(np.uint32), C=u["colour"].astype(np.uint16),
                      palette=np.asarray(made.palette, np.uint8).reshape(-1, 3))
+            say("preparando la vista", 0.65)
+            if "before" in doc:                              # another size: the steps back and the parts were of the old one
+                shutil.rmtree(folder / "history", ignore_errors=True)
+                shutil.rmtree(folder / "parts", ignore_errors=True)
+            (folder / "solid.new.npz").replace(folder / "solid.npz")
             say("preparando la vista", 0.7)
             self._remember(cid, made)
             (folder / "view.bin").write_bytes(self._view([("figure", self._live(cid)["view"], None)], made))
             self._picture(u["P"], u["F"], folder / "figure.png")
             stand = plates.support_of(*(lambda v: (v["P"], v["F"]))(solid.unpack(self._live(cid)["light"])))
             doc = self.get(cid)
+            doc.pop("before", None)
             doc.update(state="ready", size_mm=[round(float(v), 2) for v in made.size], volume_mm3=round(made.body.volume(), 1),
                        triangles=int(made.body.num_tri()), shells=made.shells, notes=made.notes + notes,
                        palette=[list(map(int, c)) for c in made.palette], support_mm3=round(stand["support"], 1))
@@ -178,8 +188,14 @@ class Cuts:
                 shutil.rmtree(folder, ignore_errors=True)
                 raise
             doc = self.get(cid)
-            doc.update(state="failed", error=str(exc))
-            self._save(doc)
+            before = doc.get("before")
+            (folder / "solid.new.npz").unlink(missing_ok=True)
+            if before:                                       # stopped, or its source is gone: the figure stays as it was
+                self._cache.pop(cid, None)
+                self._save(before)
+            else:
+                doc.update(state="failed", error=str(exc))
+                self._save(doc)
             raise
 
     def resize(self, cid: str, size_mm: float = 0, up: str = "", wait: bool = False) -> dict[str, Any]:
@@ -194,6 +210,7 @@ class Cuts:
         if not turned and was and abs(want - was) < 1e-6:
             return self.public(doc) if wait else {"cut": self.public(doc), "job": None}
         with self._lock:
+            before = copy.deepcopy(doc) if doc.get("state") == "ready" else None
             k = want / was if was else 1.0
             ask.update(size_mm=want, up=up or ask.get("up", "z"))
             if turned:
@@ -204,9 +221,7 @@ class Cuts:
                         c[key] = (np.asarray(c[key], float) * k).round(4).tolist()
             for n in doc["names"]:
                 n["at"] = _r(np.asarray(n["at"], float) * k, 2)
-            doc.update(state="opening", made=None, revision=0, top=0)
-            shutil.rmtree(self.dir(cid) / "history", ignore_errors=True)
-            shutil.rmtree(self.dir(cid) / "parts", ignore_errors=True)
+            doc.update(state="opening", made=None, revision=0, top=0, **({"before": before} if before else {}))
             self._cache.pop(cid, None)
             self._save(doc)
         job = self._start("open", cid, self._do_open)
@@ -750,7 +765,7 @@ class Cuts:
     @staticmethod
     def public(doc: dict[str, Any], brief: bool = False) -> dict[str, Any]:
         made = doc.get("made")
-        out = {k: v for k, v in doc.items() if k not in ("ask", "last", "top")}
+        out = {k: v for k, v in doc.items() if k not in ("ask", "last", "top", "before")}
         out["up"] = (doc.get("ask") or {}).get("up", "z")
         out["can"] = {"undo": int(doc.get("revision", 0)) > 0, "redo": int(doc.get("revision", 0)) < int(doc.get("top", 0))}
         out["uri"] = f"hoard://phidias/cut/{doc['id']}"

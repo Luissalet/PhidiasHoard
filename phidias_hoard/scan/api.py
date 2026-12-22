@@ -71,7 +71,11 @@ def upload(request: Request, files_: list[UploadFile] = File(..., alias="files")
 
 @router.get("/api/scans/{sid}")
 def one(request: Request, sid: str):
-    return scans(request).public(scans(request).get(sid))
+    home = scans(request)
+    scan = home.public(home.get(sid))
+    if home.background and not scan["up_to_date"] and not scan["working"] and scan["state"] != "failed":
+        return home.request(sid)                             # the app was closed half way: it goes on now that somebody looks
+    return scan
 
 
 @router.patch("/api/scans/{sid}")

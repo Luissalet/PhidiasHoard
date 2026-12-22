@@ -195,6 +195,29 @@ def test_another_size_keeps_the_cuts_where_they_were(person, tmp_path):
     assert not turned["cuts"] and turned["size_mm"][1] == pytest.approx(doc["size_mm"][2], abs=0.5)
 
 
+def test_a_size_that_does_not_end_leaves_the_figure_as_it_was(person, tmp_path):
+    cuts = Cuts(tmp_path)
+    cid = cuts.open(path=str(person), wait=True)["id"]
+    cuts.change(cid, add=[{"point": [0, 0, 66], "normal": [0, 0, 1]}])
+    cuts.make(cid, wait=True)
+    was, kept = cuts.get(cid), tmp_path / cid / cuts.get(cid)["source"]["kept"]
+    kept.rename(tmp_path / "lejos.stl")                      # the source cannot be read
+    with pytest.raises(PhidiasError):
+        cuts.resize(cid, 192, wait=True)
+    now = cuts.get(cid)
+    assert now["state"] == "ready" and now["cuts"] == was["cuts"] and now["size_mm"] == was["size_mm"] and now["made"]
+    assert cuts.pack(cid).is_file() and not cuts.undo(cid)["cuts"]
+    # closed half way: it goes on when the app opens again
+    (tmp_path / "lejos.stl").rename(kept)
+    doc = cuts.get(cid)
+    cuts._save({**doc, "state": "opening", "ask": {"size_mm": 192, "up": "z"}, "before": doc})
+    again = Cuts(tmp_path)
+    end = time.time() + 60
+    while again.get(cid)["state"] != "ready" and time.time() < end:
+        time.sleep(0.1)
+    assert max(again.get(cid)["size_mm"]) == pytest.approx(192, abs=0.5) and "before" not in again.get(cid)
+
+
 def test_a_torn_mesh_becomes_a_solid_and_says_so(tmp_path):
     P, F = mesh_of(figure().refine_to_length(3))
     keep = np.linalg.norm(P[F].mean(1) - [0, -16, 30], axis=1) > 5
