@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import APP_ID, DEFAULT_PORT
+from .engine.weight import DENSITY
 from .hoard_link.appconfig import AppPaths, env_int, env_str
 from .hoard_link.atomic import read_json, write_json_atomic
 from .hoard_link.guard import parse_allowed_hosts
@@ -37,6 +38,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "director_rounds": 3,        # test sculpts the model may look at and redo before the final one
     "director_faces": 2_500_000, # triangle budget of those test sculpts
     "export_dir": "",            # where "save next to the source" does not apply; empty: <data>/exports
+    "filament": "pla",           # what the printed grams are worked out with
+    "infill": 0.15,
+    "walls": 3,
 }
 PLINTHS = ("none", "rect", "round")
 
@@ -146,4 +150,9 @@ def normalize(data: dict[str, Any]) -> dict[str, Any]:
     data["llm_timeout_s"] = _clamp(data["llm_timeout_s"], 30, 14400, int)
     data["director_rounds"] = _clamp(data["director_rounds"], 1, 6, int)
     data["director_faces"] = _clamp(data["director_faces"], 200_000, 20_000_000, int)
+    data["filament"] = str(data.get("filament") or "pla").strip().lower()
+    if data["filament"] not in DENSITY:
+        raise ValueError("filament must be one of " + ", ".join(DENSITY))
+    data["infill"] = _clamp(data["infill"], 0, 1)
+    data["walls"] = _clamp(data["walls"], 0, 20, int)
     return data

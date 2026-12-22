@@ -109,18 +109,20 @@ def pattern(name: str) -> np.ndarray:
     return np.clip(h, -1, 1).astype(np.float32)
 
 
-def triplanar(name: str, points: np.ndarray, normals: np.ndarray, size_mm: float) -> np.ndarray:
+def triplanar(name: str, points: np.ndarray, normals: np.ndarray, size_mm: float, turn: float = 0.0) -> np.ndarray:
     """The pattern's height (-1..1) at each point (millimetres), features about ``size_mm`` across. Walls take it
-    with its rows horizontal; floors and roofs take it seen from above."""
+    with its rows horizontal; floors and roofs take it seen from above. ``turn`` rotates it on the surface, in degrees."""
     tile = pattern(name)
     period = max(size_mm, 0.05) * CELLS[name]
     p = points / period
     w = np.abs(normals) ** 6 + 1e-9
     w /= w.sum(axis=1, keepdims=True)
-    out = w[:, 0] * heights.sample(tile, np.stack([p[:, 1], p[:, 2]], 1))
-    out += w[:, 1] * heights.sample(tile, np.stack([p[:, 0], p[:, 2]], 1))
-    out += w[:, 2] * heights.sample(tile, np.stack([p[:, 0], p[:, 1]], 1))
-    return out
+    cos, sin = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+
+    def seen(u: np.ndarray, v: np.ndarray) -> np.ndarray:
+        return heights.sample(tile, np.stack([u * cos + v * sin, v * cos - u * sin], 1) if turn else np.stack([u, v], 1))
+
+    return w[:, 0] * seen(p[:, 1], p[:, 2]) + w[:, 1] * seen(p[:, 0], p[:, 2]) + w[:, 2] * seen(p[:, 0], p[:, 1])
 
 
 def oriented(name: str, points: np.ndarray, faces: np.ndarray, normals: np.ndarray, size_mm: float) -> np.ndarray:

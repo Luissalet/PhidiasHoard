@@ -63,7 +63,7 @@ export function toast(text, kind = '', ms) {
 export function fail(err) {
   console.warn(err);
   const msg = err && err.message ? err.message : String(err);
-  toast(err && err.hint ? `${msg} — ${err.hint}` : msg, 'err');
+  toast(err && err.hint ? `${msg} ${err.hint}` : msg, 'err');
 }
 
 // ------------------------------------------------------------------ dialogs
@@ -78,7 +78,7 @@ export function modal({ title, body, buttons = [{ label: 'Cerrar', value: null }
     form.append(content);
     const actions = el('div', { class: 'dlg-actions' });
     for (const b of buttons) {
-      actions.append(el('button', { class: `btn ${b.kind || ''}`, value: b.value === null ? '__null' : String(b.value), type: 'submit',
+      actions.append(el('button', { class: `h-btn ${{ primary: 'h-btn-1', 'danger-solid': 'h-btn-x' }[b.kind] || ''}`, value: b.value === null ? '__null' : String(b.value), type: 'submit',
         formnovalidate: b.value === null }, t(b.label)));
     }
     form.append(actions);
@@ -106,7 +106,7 @@ export async function confirmBox(title, text, okLabel = 'Aceptar', danger = fals
 }
 
 export async function askText(title, label, value = '', okLabel = 'Aceptar') {
-  const input = el('input', { type: 'text', name: 'v', value, maxlength: '120', required: true, autocomplete: 'off' });
+  const input = el('input', { type: 'text', class: 'h-campo', name: 'v', value, maxlength: '120', required: true, autocomplete: 'off' });
   const r = await modal({ title, body: el('label', { class: 'field' }, el('span', { text: label }), input),
     buttons: [{ label: 'Cancelar', value: null }, { label: okLabel, value: 'ok', kind: 'primary' }],
     onOpen: () => { input.focus(); input.select(); },
@@ -121,8 +121,8 @@ export function fmtDate(ts) {
   if (!ts) return '';
   const d = new Date(ts * 1000);
   const today = new Date();
-  const hm = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  return d.toDateString() === today.toDateString() ? `hoy ${hm}` : `${d.toLocaleDateString('es-ES')} ${hm}`;
+  const hm = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', });
+  return d.toDateString() === today.toDateString() ? hm : `${d.toLocaleDateString('es-ES')} ${hm}`;
 }
 
 export function download(url) {

@@ -1,19 +1,24 @@
 # Phidias's Hoard
 
-Estudio de esculpido que convierte escenarios low-poly de juegos en modelos de alta resolución para imprimir en 3D. [English](README.md)
+Estudio de esculpido para impresión 3D: pone detalle real en cualquier pieza y convierte escenarios low-poly de juegos en modelos de alta resolución. [English](README.md)
 
 ![Phidias's Hoard](app-icon.png)
 
 ## Qué es
 
-Estudio de esculpido de la familia Hoard. Abre escenarios low-poly sacados de juegos y los convierte en un modelo de
-alta resolución para imprimir en 3D: el relieve que el juego solo dibuja en sus texturas (grietas, juntas entre
+Estudio de esculpido de la familia Hoard. Abre las piezas que imprimes (STL, 3MF) y esculpe en las caras que elijas un
+material o una imagen, con la profundidad en milímetros y sin tocar las caras que tienen que encajar. También abre
+escenarios low-poly sacados de juegos y los convierte en un modelo de alta resolución: el relieve que el juego solo dibuja en sus texturas (grietas, juntas entre
 bloques, escalones, las líneas de una columna, tejas) se talla en la malla, al tamaño al que vas a imprimir y en
 milímetros.
 
 ## Qué hace
 
-- **Variantes de proyecto.** Crea una variante desde la cabecera del proyecto abierto para probar otras recetas, decisiones por pieza o ajustes de impresión. El estudio abre la variante con sus propios resultados y un enlace al proyecto de origen.
+- **Zonas en cualquier pieza.** Pulsa una cara de un STL, un 3MF o un modelo con texturas y esculpe ahí madera, piedra, ladrillo, escamas u otro de los doce dibujos. Eliges el tamaño, la profundidad, el giro, el borde y si va hacia dentro (las medidas de fuera no cambian), hacia fuera o las dos cosas. Una zona lisa protege lo que tiene que encajar.
+- **Imágenes en relieve.** Suelta un dibujo, un logotipo o un mapa de alturas sobre la pieza y sale en relieve, a su tamaño en milímetros.
+- **El relieve antes de esculpir.** En **Relieve** se ve en segundos lo que sale y lo que se talla sobre la pieza, con sus medidas, su volumen y su peso impreso antes y después.
+- **Propuestas.** Lo que propone un agente se ve sobre la pieza y se conserva, se descarta o se deshace cambio a cambio.
+- **Variantes de proyecto.** Crea una variante en **Resultados** para probar otras recetas, decisiones por pieza o ajustes de impresión. El estudio abre la variante con sus propios resultados y un enlace al proyecto de origen.
 - **Comparación de mallas.** Usa **Comparar** para ver la malla actual y otra malla, incluida la original, con el mismo encuadre isométrico. El informe muestra las dimensiones X, Y y Z en milímetros y las diferencias de recetas.
 - **Inspección de mallas.** Usa **Inspeccionar malla** antes de exportar para ver las dimensiones, el recuento de vértices y triángulos, los bordes abiertos, las aristas con más de dos caras, los conflictos de orientación y los triángulos degenerados.
 - **Navegación por proyectos.** Filtra la lista por nombre. Los enlaces de familia cargan primero el proyecto solicitado y en pantallas estrechas el estudio muestra la vista 3D antes que los controles.
@@ -40,7 +45,7 @@ milímetros.
   partir de su mapeado en la pieza. El resultado es un `.blend` con objetos separados y biseles como modificadores,
   y un OBJ con los modificadores aplicados. El estudio indica cuántos quads, triángulos y n-gons hay. La vista 3D
   y las imágenes pueden mostrar las aristas de la malla remodelada.
-- **Biblioteca**: dile en qué carpetas guardas los modelos. Lista cada OBJ (con su MTL y texturas), Collada (`.dae`),
+- **Biblioteca**: dile en qué carpetas guardas los modelos. Lista cada STL, 3MF, OBJ (con su MTL y texturas), Collada (`.dae`),
   GLB, glTF, FBX y `.blend` que encuentra, también dentro de zips, agrupados por carpeta. Agrupa los sueltos por grupo, carpeta y nombre base, y lo que hay dentro de cada ZIP por su carpeta interna y nombre base; en los dos casos, una carpeta llamada `OBJ` (en mayúsculas o minúsculas) cuenta como su carpeta padre. Un suelto oculta cualquier entrada de un ZIP del mismo grupo con el mismo nombre base, aunque esté en otra carpeta.
   El orden de preferencia es GLB, glTF, Collada, OBJ, FBX y `.blend`.
 - **Proyecto**: al abrir un modelo lee su geometría y sus materiales y propone una receta para cada material. Si el
@@ -111,7 +116,7 @@ milímetros.
 
 ## Conexión con Faustus y Hoard Hub
 
-**Direcciones de familia.** Los proyectos, orígenes de biblioteca, materiales y resultados tienen direcciones estables declaradas en `faustus-plugin.json`. Se pueden copiar desde la cabecera del proyecto, la barra del resultado o la ficha de material. Un enlace de familia abre y resalta el destino exacto y permite volver a la lista si el elemento ya no existe. **Relacionado en la familia** usa el nombre guardado del proyecto para consultar la memoria central. Los enlaces del registro de dirección del modelo se abren mediante el componente común.
+**Direcciones de familia.** Los proyectos, orígenes de biblioteca, materiales y resultados tienen direcciones estables declaradas en `faustus-plugin.json`. Se pueden copiar desde **Familia** o la ficha de material. Un enlace de familia abre y resalta el destino exacto y permite volver a la lista si el elemento ya no existe. **Relacionado en la familia** usa el nombre guardado del proyecto para consultar la memoria central. Los enlaces del registro de dirección del modelo se abren mediante el componente común.
 
 El bloque `x-knowledge` del manifiesto dice a la memoria central de la familia qué sabe esta app: los tipos que escribe (`project`, `export`); los eventos que emite (`phidias.export.completed`). Ver docs/KNOWLEDGE.md del Hub.
 
@@ -140,6 +145,7 @@ indica bordes abiertos, aristas no manifold, incoherencias de orientación y tri
 | Grupo | Herramientas |
 | --- | --- |
 | Biblioteca y proyectos | `status`, `library_scan`, `project_list`, `project_create`, `project_get`, `project_set`, `project_delete` |
+| Zonas y relieve | `zone_set`, `zone_remove`, `relief_look`, `part_detail`, `image_on_part` |
 | Materiales | `material_look`, `material_set` |
 | Esculpido y remodelado | `sculpt_start`, `remodel_plan`, `remodel_set`, `remodel_start`, `direct_start` |
 | Sólido, asset e impresión | `print_import`, `print_import_undo`, `print_check`, `close_start`, `split_start`, `asset_start`, `result_export` |

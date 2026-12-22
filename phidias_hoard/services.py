@@ -23,7 +23,7 @@ import numpy as np
 
 from . import __version__
 from .config import Config, Settings
-from . import director
+from . import director, relief
 from .mesh_exchange import load_scan
 from .engine import asset as asset_pipeline, export, finish, heights, learned_relief, meshio, patterns, plinth_detail, preview, print_split, recipes, three_mf
 from .llm import ModelClient
@@ -230,7 +230,9 @@ class Services:
         pid = self.store.new_id()
         pdir = self.store.dir(pid)
         low = path.suffix.lower()
-        if low == ".zip":
+        if low in meshio.PRINT_EXTS:
+            inner = ""
+        elif low == ".zip":
             models = meshio.zip_models(path)
             if not models:
                 raise PhidiasError("invalid", "Ese ZIP no trae ningún modelo OBJ, DAE, GLB, glTF, FBX o .blend.")
@@ -303,6 +305,8 @@ class Services:
         except Exception as exc:
             shutil.rmtree(pdir, ignore_errors=True)
             raise PhidiasError("invalid", f"No se pudo leer el modelo: {exc}") from exc
+        if low in meshio.PRINT_EXTS or Path(inner).suffix.lower() in meshio.PRINT_EXTS:      # a part: its own size, and closed already
+            project["settings"].update(size_mm=float(np.clip(scene.extents.max(), 10, 2000)), ground=False)
         areas = scene.face_areas()
         total = float(areas.sum()) or 1.0
         mats = {}
@@ -364,6 +368,12 @@ class Services:
         (pdir / "before.bin").write_bytes(export.viewer_buffers(P, scene.F))
         preview.render(P, scene.F, size=640).save(pdir / "before.png")
 
+    def refresh_before(self, pid: str) -> None:
+        try:
+            self._write_before(self.store.get(pid), self.scene(pid))
+        except Exception:
+            log.exception("before view")
+
     def project(self, pid: str) -> dict[str, Any]:
         project = self.store.get(pid)
         with self._lock:
@@ -398,6 +408,8 @@ class Services:
         }
         if choices := (original.get("remodel") or {}).get("types"):
             variant["remodel"] = {"types": choices}
+        if original.get("zones"):
+            variant["zones"] = original["zones"]
 
         # Stage beside the project store so the new project appears only when all its inputs are ready.
         with tempfile.TemporaryDirectory(dir=self.config.projects_dir.parent, prefix=".variant-") as work:
@@ -405,6 +417,8 @@ class Services:
             staged.mkdir()
             if source.get("inner"):
                 shutil.copytree(original_dir / "src", staged / "src")
+            if (original_dir / "images").is_dir():
+                shutil.copytree(original_dir / "images", staged / "images")
             if source.get("print_handoff"):
                 shutil.copyfile(original_dir / "posed.glb", staged / "posed.glb")
             if source.get("converted"):
@@ -463,11 +477,8 @@ class Services:
                     if change.get("smooth") is not None:
                         cur["smooth"] = float(min(max(float(change["smooth"]), 0.0), 8.0))
         self.store.save(project)
-        if resized:
-            try:
-                self._write_before(project, self.scene(pid))
-            except Exception:
-                log.exception("before view")
+        if resized and not self.store.is_apart():
+            self.refresh_before(pid)
         return self.project(pid)
 
     def delete_project(self, pid: str) -> dict[str, Any]:
@@ -791,14 +802,14 @@ class Services:
 
     def _do_sculpt(self, pid: str, say, begin_publish) -> dict[str, Any]:
         project = self.store.get(pid)
-        scene = self.scene(pid)
+        say("zonas", 0.01)
+        scene, rec = relief.scene_of(self, project)
         st = self._settings_of(project)
         decorate = st.plinth != "none" and (st.plinth_name or st.plinth_socket_mm)
         blender = finish.find_blender(self.settings["blender"]) if decorate else None
         if decorate and not blender:
             raise PhidiasError("unavailable", "Hace falta Blender para grabar la peana o hacer el alojamiento.",
                                "Indica la ruta de Blender en Ajustes.")
-        rec = {name: sculpting.MaterialRecipe.from_dict(m) for name, m in project["materials"].items()}
         t0 = time.time()
         inferred = self._learned_maps(pid, scene, rec, say)
         result = sculpting.sculpt(scene, rec, st, lambda stage, frac: say(stage, frac * 0.8), inferred=inferred)

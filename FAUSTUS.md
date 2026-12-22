@@ -185,3 +185,11 @@ Las direcciones de familia abren proyectos, entradas de biblioteca, materiales y
 `import_family_mesh` abre un OBJ o GLB por dirección de familia. `remodel_mesh` recibe un activo con revisión, unidad, eje vertical y orientación de ejes, lo convierte a milímetros con Z vertical y devuelve la referencia del proyecto editable. `family_delivery_get` recupera el resultado por identificador de entrega.
 
 `result_send` envía un STL, OBJ, GLB, FBX o 3MF disponible al proyecto de archivos indicado en `destination`. Devuelve la dirección y revisión del archivo. `project_get` conserva el recibo en `family_exports`.
+
+## Detalle en cualquier pieza
+
+`part_detail` abre un STL, 3MF, OBJ o GLB, cubre sus lados con un dibujo y lanza el esculpido. Para elegir dónde: `project_create`, `zone_set` y `relief_look`. Las zonas se dicen con `picks`: un punto `at` en milímetros de la pieza (su esquina más baja es 0, 0, 0) con `mode` `surface`, `plane`, `facing` o `body`, o un lado con `{"mode": "side", "side": "front"}`. `way: "in"` talla sin cambiar las medidas de fuera. `smooth: true` deja lisa una zona que tiene que encajar. `image` pone una imagen en relieve; `image_on_part` lo hace en un paso.
+
+`relief_look` devuelve en segundos la imagen (ámbar lo que sale, rojo lo que se talla), los milímetros y los gramos, sin escribir nada. Míralo antes de `sculpt_start`.
+
+En modo propuesta, `zone_set`, `zone_remove`, `material_set`, `project_set` y `remodel_set` esperan sobre la pieza hasta que la persona los conserva o los descarta.

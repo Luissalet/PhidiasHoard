@@ -1,18 +1,23 @@
 # Phidias's Hoard
 
-Sculpting studio that turns low-poly game scenery into high-resolution models for 3D printing. [Español](README.es.md)
+Sculpting studio for 3D printing: it puts real detail on any part and turns low-poly game scenery into high-resolution models. [Español](README.es.md)
 
 ![Phidias's Hoard](app-icon.png)
 
 ## What it is
 
-Sculpting studio of the Hoard family. It opens low-poly scenery taken from games and turns it into a high-resolution
-model for 3D printing: the relief that the game only draws in its textures (cracks, joints between blocks, steps,
+Sculpting studio of the Hoard family. It opens the parts you print (STL, 3MF) and sculpts on the faces you choose a
+material or a picture, with depths in millimetres and without touching the faces that have to fit. It also opens
+low-poly scenery taken from games and turns it into a high-resolution model: the relief that the game only draws in its textures (cracks, joints between blocks, steps,
 the lines of a column, roof tiles) is carved into the mesh, at the size you are going to print and in millimetres.
 
 ## What it does
 
-- **Project variants.** Fork the open project from its heading to try other recipes, piece choices or print settings. The variant opens immediately, starts with its own results and links back to its source project.
+- **Zones on any part.** Click a face of an STL, a 3MF or a textured model and sculpt wood, stone, brick, scales or another of the twelve patterns there. You choose the size, the depth, the turn, the edge and whether it goes inwards (the outside measures do not change), outwards or both. A smooth zone protects what has to fit.
+- **Pictures in relief.** Drop a drawing, a logo or a height map on the part and it comes out in relief, at its size in millimetres.
+- **The relief before sculpting.** **Relief** shows in seconds what is raised and what is carved over the part, with its measures, volume and printed weight before and after.
+- **Proposals.** What an agent proposes is seen over the part and kept, discarded or undone change by change.
+- **Project variants.** Fork the open project in **Results** to try other recipes, piece choices or print settings. The variant opens immediately, starts with its own results and links back to its source project.
 - **Mesh comparison.** Use **Compare** to view the current mesh and another project's mesh, or the original, in the same isometric frame. The report lists X, Y and Z dimensions in millimetres and highlights recipe differences.
 - **Mesh inspection.** Use **Inspect mesh** before exporting to see dimensions, vertex and triangle counts, boundary edges, non-manifold edges, winding conflicts and degenerate triangles.
 - **Project navigation.** Filter the project list by name. Family addresses load the requested project first, and the studio puts the 3D view first on narrow screens.
@@ -134,6 +139,7 @@ and degenerate triangles.
 | Group | Tools |
 | --- | --- |
 | Library and projects | `status`, `library_scan`, `project_list`, `project_create`, `project_get`, `project_set`, `project_delete` |
+| Zones and relief | `zone_set`, `zone_remove`, `relief_look`, `part_detail`, `image_on_part` |
 | Materials | `material_look`, `material_set` |
 | Sculpting and remodelling | `sculpt_start`, `remodel_plan`, `remodel_set`, `remodel_start`, `direct_start` |
 | Solid, asset and print files | `print_import`, `print_import_undo`, `print_check`, `close_start`, `split_start`, `asset_start`, `result_export` |

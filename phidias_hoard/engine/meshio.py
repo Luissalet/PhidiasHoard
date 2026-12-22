@@ -19,7 +19,8 @@ import numpy as np
 from PIL import Image
 
 BLENDER_EXTS = (".fbx", ".blend")
-MODEL_EXTS = (".obj", ".glb", ".gltf", ".dae", *BLENDER_EXTS)
+PRINT_EXTS = (".stl", ".3mf")               # already in millimetres with Z up, and closed: a part to print
+MODEL_EXTS = (".obj", ".glb", ".gltf", ".dae", *PRINT_EXTS, *BLENDER_EXTS)
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".webp", ".dds")
 
 
@@ -582,9 +583,75 @@ def mark_atlases(scene: Scene) -> Scene:
     return scene
 
 
+def load_stl(path: Path) -> Scene:
+    """Binary or text STL. Its corners are welded, so the relief does not open the mesh."""
+    raw = Path(path).read_bytes()
+    count = int(np.frombuffer(raw[80:84], "<u4")[0]) if len(raw) >= 84 else 0
+    if len(raw) >= 84 + 50 * count and count and not (raw[:5] == b"solid" and len(raw) != 84 + 50 * count):
+        kind = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("attr", "<u2")])
+        pos = np.frombuffer(raw, kind, count, 84)["v"].astype(np.float64)
+    else:
+        found = re.findall(rb"vertex\s+(\S+)\s+(\S+)\s+(\S+)", raw)
+        if not found or len(found) % 3:
+            raise ValueError("the STL holds no triangles")
+        pos = np.array(found, dtype="S32").astype(np.float64).reshape(-1, 3, 3)
+    return _part(pos, Path(path).stem)
+
+
+def load_3mf(path: Path) -> Scene:
+    """The meshes a 3MF builds, each where the build puts it, in millimetres."""
+    from xml.etree import ElementTree
+
+    ns = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
+    factor = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0, "inch": 25.4, "foot": 304.8, "meter": 1000.0}
+    prod = "{http://schemas.microsoft.com/3dmanufacturing/production/2015/06}path"
+    with zipfile.ZipFile(path) as package:
+        names = [n for n in package.namelist() if n.lower().endswith(".model")]
+        if not names:
+            raise ValueError("the 3MF holds no model")
+        trees = {"/" + n.lstrip("/"): ElementTree.fromstring(package.read(n)) for n in names}
+    root_name = next((n for n in trees if n.lower().endswith("3dmodel.model")), next(iter(trees)))
+    objects = {(name, o.get("id")): o for name, tree in trees.items() for o in tree.iter(ns + "object")}
+    out: list[np.ndarray] = []
+
+    def matrix(text: Optional[str]) -> np.ndarray:
+        m = np.eye(4)
+        if text:
+            m[:, :3] = np.array(text.split(), float).reshape(4, 3)
+        return m
+
+    def add(name: str, ident: Optional[str], turn: np.ndarray, deep: int = 0) -> None:
+        found = objects.get((name, ident))
+        if found is None or deep > 12 or found.get("type") in ("support", "other"):
+            return
+        mesh = found.find(ns + "mesh")
+        if mesh is not None:
+            v = np.array([[float(e.get(k)) for k in ("x", "y", "z")] for e in mesh.iter(ns + "vertex")]).reshape(-1, 3)
+            t = np.array([[int(e.get(k)) for k in ("v1", "v2", "v3")] for e in mesh.iter(ns + "triangle")], np.int64).reshape(-1, 3)
+            if len(t):
+                out.append((np.c_[v, np.ones(len(v))] @ turn)[:, :3][t])
+        for part in found.iter(ns + "component"):
+            add(part.get(prod) or name, part.get("objectid"), matrix(part.get("transform")) @ turn, deep + 1)
+
+    items = trees[root_name].findall(f"{ns}build/{ns}item")
+    for item in items:
+        add(item.get(prod) or root_name, item.get("objectid"), matrix(item.get("transform")))
+    if not out:
+        raise ValueError("the 3MF builds no mesh")
+    return _part(np.concatenate(out) * factor.get(trees[root_name].get("unit", "millimeter"), 1.0), Path(path).stem)
+
+
+def _part(pos: np.ndarray, name: str) -> Scene:
+    return _finish(pos, np.zeros((len(pos), 3, 2), np.float32), np.zeros(len(pos), np.int16), [Material("Pieza", color=(211, 208, 200))], name, y_up=False)
+
+
 def load_model(path: Path) -> Scene:
     path = Path(path)
     ext = path.suffix.lower()
+    if ext == ".stl":
+        return load_stl(path)
+    if ext == ".3mf":
+        return load_3mf(path)
     if ext == ".obj":
         return mark_atlases(load_obj(path))
     if ext in (".glb", ".gltf"):
@@ -636,7 +703,7 @@ def extract_zip(zip_path: Path, dest: Path, only_under: str = "") -> None:
                 shutil.copyfileobj(src, out, length=1024 * 1024)
 
 
-MODEL_RANK = {ext: i for i, ext in enumerate((".glb", ".gltf", ".dae", ".obj", *BLENDER_EXTS))}
+MODEL_RANK = {ext: i for i, ext in enumerate((".glb", ".gltf", ".dae", ".obj", *PRINT_EXTS, *BLENDER_EXTS))}
 
 
 def distinct_models(candidates: list[str]) -> list[str]:

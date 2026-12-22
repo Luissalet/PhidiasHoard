@@ -1,99 +1,27 @@
 // Phidias's Hoard studio: library of game models, projects, the 3-D view and the sculpting controls.
-import * as THREE from 'three';
-import { OrbitControls } from '/vendor/three/OrbitControls.js';
-import { $, el, api, toast, fail, modal, confirmBox, askText, nf, store } from '/ui.js';
+import { createView } from '/viewer.js';
+import { createRelief } from '/relief.js';
+import { $, el, api, toast, fail, fmtDate, modal, confirmBox, askText, nf, store } from '/ui.js';
 import { arrive, copyAddress, followRelated, linkText, readRoute } from '/family.js';
 import { lang, t, translateStatic } from '/i18n.js';
 
 translateStatic();
 
 const call = (name, args = {}) => api('/api/ui/call', { method: 'POST', body: { name, arguments: args } });
-const state = { project: null, which: 'before', library: null, projects: [], poll: null, loaded: '' };
+const state = { project: null, which: 'before', library: null, projects: [], poll: null, loaded: '', sheet: 'relief' };
 const RECIPES = [['auto', 'Automática'], ['normal', 'Mapa de normales'], ['relief', 'Relieve'], ['depth', 'Relieve estimado'],
   ['lines', 'Solo líneas'], ['steps', 'Escalones'], ['flat', 'Liso'], ['crown', 'Copa con volumen'], ['drop', 'Quitar']];
 const PATTERNS = [['', 'Sin detalle añadido'], ['rock', 'Roca'], ['cracks', 'Grietas'], ['cobble', 'Adoquines'],
   ['bricks', 'Ladrillo'], ['planks', 'Tablas'], ['tiles', 'Tejas'], ['bark', 'Corteza'], ['ripples', 'Ondas'],
   ['flutes', 'Estrías de columna'], ['carved_wood', 'Madera tallada'], ['scales', 'Escamas'], ['moss', 'Musgo']];
-const WHY = { before: 'Original', remodel: 'Remodelado', sculpt: 'Esculpido', closed: 'Sólido cerrado', asset: 'Asset de juego' };
+const WHY = { before: 'Original', relief: 'Relieve', remodel: 'Remodelado', sculpt: 'Esculpido', closed: 'Sólido cerrado', asset: 'Asset de juego' };
 const KINDS = [['roof', 'Tejado'], ['tiled', 'Tejado tal cual, con tejas'], ['sweep', 'Viga'], ['body', 'Cuerpo con pilares'], ['block', 'Bloque'], ['lathe', 'Torneado'], ['stairs', 'Escalera'], ['organic', 'Figura suavizada'], ['rock', 'Roca en quads'], ['keep', 'Original limpio'], ['drop', 'Quitar']];
 const PARAMS = { roof: [['tiles', 'Tejas por lado', 14], ['rows', 'Tramos', 6], ['corner_lift', 'Alero levantado', 0.35], ['concave', 'Curva', 1.45]], body: [['bays_x', 'Vanos frente', 3], ['bays_y', 'Vanos lado', 3], ['bars', 'Barrotes', 5]], block: [['bevel', 'Bisel (mm)', 0.25], ['emboss', 'Dibujo en relieve (0/1)', 1]], lathe: [['segments', 'Segmentos', 24], ['sides', 'Lados (0 redondo)', 0], ['flutes', 'Estrías', 0]], tiled: [['tiles', 'Tejas a lo ancho', 14], ['emboss', 'Dibujo en relieve (0/1)', 1], ['cap', 'Completar lado ausente (0/1)', 1]], sweep: [['emboss', 'Dibujo en relieve (0/1)', 1]], stairs: [['steps', 'Peldaños', 5]], rock: [['level', 'Subdivisiones (1-4)', 2], ['emboss', 'Dibujo en relieve (0/1)', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], organic: [['level', 'Subdivisiones (1-4)', 3], ['emboss', 'Dibujo en relieve (0/1)', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], keep: [['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0], ['bevel', 'Bisel (mm)', 0.15], ['emboss', 'Dibujo en relieve (0/1)', 1], ['cap', 'Completar lado ausente (0/1)', 1]], drop: [] };
 
 // ------------------------------------------------------------------ 3-D view
-const view = (() => {
-  const host = $('viewport');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  host.append(renderer.domElement);
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100000);
-  camera.up.set(0, 0, 1);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  scene.add(new THREE.HemisphereLight(0xfff4e0, 0x2a2622, 0.9));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
-  scene.add(key);
-  const material = new THREE.MeshStandardMaterial({ color: 0xd9c8ad, roughness: 0.82, metalness: 0.0, side: THREE.DoubleSide });
-  let mesh = null;
-  let lines = null;
-  const lineMat = new THREE.LineBasicMaterial({ color: 0x2a2520, transparent: true, opacity: 0.75 });
-  let dirty = true;
-  function resize() {
-    const w = host.clientWidth, h = host.clientHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    dirty = true;
-  }
-  new ResizeObserver(resize).observe(host);
-  controls.addEventListener('change', () => { dirty = true; });
-  (function loop() {
-    requestAnimationFrame(loop);
-    if (controls.update() || dirty) {
-      key.position.copy(camera.position).add(new THREE.Vector3(0, 0, camera.position.length() * 0.6));
-      renderer.render(scene, camera);
-      dirty = false;
-    }
-  })();
-  function show(buffer, keepCamera) {
-    const head = new Uint32Array(buffer, 0, 2);
-    const points = new Float32Array(buffer, 8, head[0] * 3);
-    const index = new Uint32Array(buffer, 8 + head[0] * 12, head[1] * 3);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(points, 3));
-    geo.setIndex(new THREE.BufferAttribute(index, 1));
-    geo.computeVertexNormals();
-    geo.computeBoundingSphere();
-    if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
-    mesh = new THREE.Mesh(geo, material);
-    scene.add(mesh);
-    if (!keepCamera) {
-      const s = geo.boundingSphere;
-      const d = s.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
-      controls.target.copy(s.center);
-      camera.position.copy(s.center).add(new THREE.Vector3(0.62, -0.62, 0.48).normalize().multiplyScalar(d));
-      camera.near = s.radius / 500; camera.far = s.radius * 50;
-      camera.updateProjectionMatrix();
-    }
-    dirty = true;
-    return { points: head[0], triangles: head[1] };
-  }
-  function setEdges(buffer) {
-    if (lines) { scene.remove(lines); lines.geometry.dispose(); lines = null; }
-    if (buffer) {
-      const count = new Uint32Array(buffer, 0, 1)[0];
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buffer, 4, count * 6), 3));
-      lines = new THREE.LineSegments(geo, lineMat);
-      scene.add(lines);
-    }
-    dirty = true;
-  }
-  function showEdges(on) { if (lines) { lines.visible = on; dirty = true; } }
-  function clear() { setEdges(null); if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; dirty = true; } }
-  material.polygonOffset = true; material.polygonOffsetFactor = 1; material.polygonOffsetUnits = 1;
-  return { show, clear, resize, setEdges, showEdges };
-})();
+const view = createView($('viewport'), $('dims'));
+const relief = createRelief({ view, call, project: () => state.project, showing: () => state.which === 'relief', redraw: (which) => see(which), reload: () => reloadProject() });
+addEventListener('phidias:theme', () => { view.theme(); if (state.which === 'relief') relief.refresh(); });
 
 let meshRequest;
 async function loadMesh(keepCamera = false) {
@@ -101,17 +29,29 @@ async function loadMesh(keepCamera = false) {
   if (!p) return;
   const which = state.which;
   const key = `${p.id}/${which}/${p.updated}`;
+  const kept = keepCamera && state.loaded.startsWith(p.id + '/');
   meshRequest?.abort();
+  $('legend').hidden = $('btn-tint').hidden = which !== 'relief';
+  view.mark(null);
+  loadSource(p);
+  if (which === 'relief') {
+    $('wire-box').hidden = true;
+    state.loaded = key;
+    await relief.refresh({ keep: kept });
+    return;
+  }
   const request = new AbortController();
   meshRequest = request;
   $('loading').hidden = false;
+  $('loading').textContent = t('Cargando la malla');
   $('mesh-notice').hidden = true;
+  $('mesh-message').textContent = t('La vista 3D no está disponible.');
   try {
     const res = await fetch(`/api/projects/${p.id}/mesh/${which}.bin?t=${p.updated}`, { signal: request.signal });
     if (!res.ok) throw new Error('La vista 3D de este resultado no está disponible (malla demasiado grande): descarga el STL.');
     const buffer = await res.arrayBuffer();
     if (request.signal.aborted) return;
-    const info = view.show(buffer, keepCamera && state.loaded.startsWith(p.id + '/'));
+    const info = view.show(buffer, { keep: kept });
     view.setEdges(null);
     $('wire-box').hidden = which !== 'remodel';
     if (which === 'remodel') {
@@ -124,7 +64,7 @@ async function loadMesh(keepCamera = false) {
       }
     }
     state.loaded = key;
-    $('view-info').textContent = `${t(WHY[which])} · ${t('${n} triángulos en la vista', { n: nf.format(info.triangles) })}`;
+    $('view-info').textContent = `${t(WHY[which])}, ${t('${n} triángulos en la vista', { n: nf.format(info.triangles) })}`;
   } catch (err) {
     if (!request.signal.aborted) {
       state.loaded = '';
@@ -138,6 +78,16 @@ async function loadMesh(keepCamera = false) {
   }
 }
 
+/** The original stays in memory: a zone is made of its triangles, whatever is in sight. */
+let sourceKey = '';
+async function loadSource(p) {
+  const key = `${p.id}/${p.settings.size_mm}`;
+  if (sourceKey === key) return;
+  sourceKey = key;
+  const res = await fetch(`/api/projects/${p.id}/mesh/before.bin?t=${p.updated}`).catch(() => null);
+  if (res?.ok && sourceKey === key) view.setSource(await res.arrayBuffer());
+}
+
 // ------------------------------------------------------------------ library and projects
 function human(bytes) { return bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`; }
 
@@ -146,12 +96,12 @@ async function loadLibrary(refresh = false) {
   if (libraryLoading) return;
   libraryLoading = true;
   const list = $('lib-list');
-  list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('Leyendo las carpetas…') }));
+  list.replaceChildren(el('div', { class: 'hint h-carga', role: 'status', text: t('Leyendo las carpetas') }));
   try {
     state.library = await call('library_scan', { refresh, limit: 400 });
   } catch {
     list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('No se pudo leer la biblioteca.') }),
-      el('button', { type: 'button', class: 'btn small', onclick: () => loadLibrary(refresh), text: t('Reintentar') }));
+      el('button', { type: 'button', class: 'h-btn', onclick: () => loadLibrary(refresh), text: t('Reintentar') }));
     return;
   } finally { libraryLoading = false; }
   drawLibrary();
@@ -164,7 +114,7 @@ function drawLibrary() {
   list.replaceChildren();
   if (!lib.dirs.length) {
     list.append(el('div', { class: 'hint' }, t('Todavía no hay ninguna carpeta de modelos.') + ' ',
-      el('button', { class: 'btn small', onclick: openSettings }, t('Elegir carpetas'))));
+      el('button', { class: 'h-btn', onclick: openSettings }, t('Elegir carpetas'))));
     return;
   }
   for (const m of lib.missing) list.append(el('div', { class: 'hint', text: `No encuentro la carpeta ${m}` }));
@@ -173,11 +123,10 @@ function drawLibrary() {
     if (q && !(`${e.name} ${e.group}`.toLowerCase().includes(q))) continue;
     if (e.group !== group) { group = e.group; list.append(el('div', { class: 'group', text: group })); }
     shown += 1;
-    list.append(el('button', { class: `item${state.project && e.project_id === state.project.id ? ' active' : ''}`,
-      dataset: { sourceId: e.id }, title: e.path + (e.inner ? ` → ${e.inner}` : ''),
+    list.append(el('button', { type: 'button', class: 'h-fila item', 'aria-current': state.project && e.project_id === state.project.id ? 'true' : null,
+      dataset: { sourceId: e.id }, title: e.path + (e.inner ? `, ${e.inner}` : ''),
       onclick: () => openEntry(e) },
-      el('span', { class: 'name', text: e.name }), el('span', { class: 'meta', text: human(e.bytes) }),
-      el('span', { class: `tag${e.project_id ? ' done' : ''}`, text: e.format })));
+      el('span', { class: 'h-crece h-corta', text: e.name }), el('small', { text: `${e.format.toUpperCase()}, ${human(e.bytes)}` })));
   }
   if (!shown) list.append(el('div', { class: 'hint', text: t(q ? 'Nada con ese nombre.' : 'No hay modelos compatibles en esas carpetas.') }));
 }
@@ -186,8 +135,8 @@ async function openEntry(e) {
   try {
     if (e.project_id) return openProject(e.project_id);
     const version = ++navigation;
-    toast(`${['fbx', 'blend'].includes(e.format) ? 'Convirtiendo con Blender:' : 'Leyendo'} ${e.name}…`);
-    const p = await call('project_create', { source: e.path, inner: e.inner || '' });
+    $('state-line').textContent = t(['fbx', 'blend'].includes(e.format) ? 'Convirtiendo ${name} con Blender' : 'Abriendo ${name}', { name: e.name });
+    const p = await call('project_create', { source: e.path, inner: e.inner || '' }).finally(() => { $('state-line').textContent = ''; });
     e.project_id = p.id;
     if (version === navigation) setProject(p);
     loadProjects();
@@ -199,7 +148,7 @@ let projectsVersion = 0, projectsReady = false;
 async function loadProjects() {
   const version = ++projectsVersion;
   const list = $('project-list');
-  if (!projectsReady) list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('Cargando proyectos…') }));
+  if (!projectsReady) list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('Cargando proyectos') }));
   try {
     const { projects } = await call('project_list');
     if (version !== projectsVersion) return;
@@ -209,7 +158,7 @@ async function loadProjects() {
     if (version !== projectsVersion) return;
     projectsReady = false;
     list.replaceChildren(el('div', { class: 'hint', role: 'status', text: t('No se pudieron cargar los proyectos.') }),
-      el('button', { type: 'button', class: 'btn small', onclick: loadProjects, text: t('Reintentar') }));
+      el('button', { type: 'button', class: 'h-btn', onclick: loadProjects, text: t('Reintentar') }));
     return;
   }
   drawProjects();
@@ -222,22 +171,23 @@ function drawProjects() {
   const visible = state.projects.filter((project) => project.name.toLocaleLowerCase(lang).includes(query));
   list.replaceChildren();
   if (!visible.length) {
-    const message = state.projects.length ? 'Nada con ese nombre.' : 'Abre un escenario de la biblioteca para empezar.';
+    const message = state.projects.length ? 'Nada con ese nombre.' : 'Ningún proyecto todavía.';
     list.append(el('div', { class: 'hint', role: 'status', text: t(message) }));
   }
   for (const p of visible) {
     const best = ['closed', 'sculpt', 'remodel', 'asset'].find((kind) => p.results[kind]) || 'before';
     const done = best === 'before' ? t('sin esculpir') : t(WHY[best]);
-    list.append(el('div', { class: 'row' },
-      el('button', { class: `item${state.project && p.id === state.project.id ? ' active' : ''}`, onclick: () => openProject(p.id) },
-        el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${best}.png`, alt: '', loading: 'lazy' }),
-        el('span', { class: 'name', text: p.name }), el('span', { class: `tag${best !== 'before' ? ' done' : ''}`, text: done })),
-      el('button', { class: 'btn small danger', title: 'Eliminar el proyecto (el modelo de origen no se toca)', onclick: () => removeProject(p) }, '×')));
+    const uri = `hoard://phidias/project/${p.id}`;
+    list.append(el('div', { class: 'proyecto', 'data-hoard-thing': uri, 'data-hoard-type': 'mesh/stl', 'data-hoard-title': p.name },
+      el('button', { type: 'button', class: 'h-fila item', 'aria-current': state.project && p.id === state.project.id ? 'true' : null, onclick: () => openProject(p.id) },
+        el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${best}.png?t=${best}`, alt: '', loading: 'lazy' }),
+        el('span', { class: 'h-crece' }, el('b', { text: p.name }), el('small', { text: best === 'before' ? `${nf.format(p.size_mm)} mm` : `${nf.format(p.size_mm)} mm, ${done.toLowerCase()}` }))),
+      el('button', { type: 'button', class: 'h-btn h-btn-0 h-btn-i h-btn-s fuera', 'aria-label': t('Eliminar ${name}', { name: p.name }), title: t('Eliminar'), onclick: () => removeProject(p) }, '×')));
   }
 }
 
 async function removeProject(p) {
-  if (!await confirmBox('Eliminar el proyecto', `Se eliminan «${p.name}» y sus resultados. El modelo de origen no se toca.`, 'Eliminar', true)) return;
+  if (!await confirmBox(t('Eliminar el proyecto'), t('Se eliminan «${name}» y sus resultados. El modelo de origen se queda donde está.', { name: p.name }), t('Eliminar'), true)) return;
   try {
     await call('project_delete', { project_id: p.id });
     if (state.project && state.project.id === p.id) setProject(null);
@@ -256,7 +206,6 @@ function setRoute(hash) {
 
 function drawRelated(p) {
   $('related-card').hidden = !p;
-  $('jump-related').hidden = !p;
   related.toggleAttribute('data-private', !p || !!(p.private || p.archived || p.job));
   if (p?.addresses?.project) related.setAttribute('uri', p.addresses.project);
   else related.removeAttribute('uri');
@@ -300,11 +249,12 @@ async function openProject(id, route = null) {
       return;
     }
     const split = route.item === 'split';
-    arrive($(split ? 'print-card' : 'viewport'), `${p.name} · ${split ? t('Piezas') : t(WHY[route.item])}`);
+    if (split) sheet('results');
+    arrive($(split ? 'print-card' : 'viewport'), `${p.name}, ${split ? t('Piezas') : t(WHY[route.item])}`);
   } else if (route.kind === 'material') {
     const name = Object.keys(p.addresses.materials).find((key) => p.addresses.materials[key].endsWith('/' + route.item));
     if (name === undefined) addressIssue(route, 'Este elemento ya no está');
-    else openMaterial(name, true);
+    else { sheet('relief'); openMaterial(name, true); }
   } else arrive($('studio'), p.name);
 }
 
@@ -353,6 +303,9 @@ function setProject(p, keepView = false, route = null) {
   $('address-notice').hidden = true;
   $('mesh-notice').hidden = true;
   drawRelated(p);
+  $('app').toggleAttribute('data-abierto', !!p);
+  $('app').dataset.sin = p ? '' : 'inspector';
+  $('bar').hidden = $('view-left').hidden = $('view-right').hidden = !p;
   $('right').hidden = !p;
   $('empty').hidden = !!p;
   $('project-heading').hidden = !p;
@@ -360,7 +313,7 @@ function setProject(p, keepView = false, route = null) {
   $('inspect-mesh').hidden = !p;
   const scan = p?.source?.scan_handoff;
   $('scan-source').hidden = !scan;
-  $('scan-source').textContent = scan ? `${t('Modelo de origen')} · ${scan.file.uri}` : '';
+  $('scan-source').textContent = scan ? `${t('Modelo de origen')}: ${scan.file.uri}` : '';
   $('variant-origin').hidden = !p?.variant_of;
   if (p?.variant_of) $('variant-origin').href = `#/project/${p.variant_of}`;
   if (!p) {
@@ -370,6 +323,8 @@ function setProject(p, keepView = false, route = null) {
     state.loaded = '';
     view.clear();
     $('view-info').textContent = '';
+    sourceKey = '';
+    relief.follow();
     drawResult();
     refreshButtons();
     return;
@@ -381,8 +336,8 @@ function setProject(p, keepView = false, route = null) {
     $('view-info').textContent = '';
   }
   const r = p.results || {};
-  if (changed && !keepView) state.which = r.remodel ? 'remodel' : (r.closed ? 'closed' : (r.sculpt ? 'sculpt' : 'before'));
-  if (!r[state.which] && state.which !== 'before') state.which = r.remodel ? 'remodel' : (r.sculpt ? 'sculpt' : 'before');
+  if (changed && !keepView) state.which = r.remodel ? 'remodel' : (r.closed ? 'closed' : (r.sculpt ? 'sculpt' : 'relief'));
+  if (!r[state.which] && !['before', 'relief'].includes(state.which)) state.which = r.remodel ? 'remodel' : (r.sculpt ? 'sculpt' : 'relief');
   if (route?.kind === 'result' && Object.hasOwn(r, route.item) && route.item !== 'split') state.which = route.item;
   const s = p.settings;
   $('s-size').value = s.size_mm; $('s-edge').value = s.min_edge_mm; $('s-ground').checked = !!s.ground; $('s-base').value = s.base_mm;
@@ -394,8 +349,10 @@ function setProject(p, keepView = false, route = null) {
   const faces = $('s-faces');
   if (![...faces.options].some((o) => +o.value === +s.max_faces)) faces.append(el('option', { value: s.max_faces, text: `${nf.format(s.max_faces)}` }));
   faces.value = s.max_faces;
+  if (changed) { relief.reset(); relief.follow(); }
+  relief.draw();
   drawMaterials();
-  drawPieces();
+  if (state.sheet === 'pieces') drawPieces();
   drawDirector();
   drawResult();
   refreshButtons();
@@ -410,14 +367,18 @@ function refreshButtons() {
   const p = state.project, r = p ? (p.results || {}) : {}, busy = !!state.poll;
   for (const b of $('view-seg').children) {
     const w = b.dataset.which;
-    b.disabled = !p || (w !== 'before' && !r[w]);
-    b.classList.toggle('active', w === state.which);
+    b.hidden = !p || (!['before', 'relief'].includes(w) && !r[w]);
+    b.setAttribute('aria-pressed', String(w === state.which));
   }
   $('btn-sculpt').disabled = !p || busy;
   $('btn-direct').disabled = !p || busy;
   $('btn-remodel').disabled = !p || busy;
   $('btn-remodel-ai').disabled = !p || busy;
   $('btn-remodel').textContent = t(r.remodel ? 'Volver a remodelar' : 'Remodelar');
+  for (const [id, one] of [['sculpt', r.sculpt], ['closed', r.closed], ['remodel', r.remodel], ['asset', r.asset]]) {
+    const n = one?.triangles_total ?? one?.triangles;
+    $(`is-${id}`).textContent = one ? `${n ? t('${n} triángulos', { n: nf.format(n) }) + ', ' : ''}${fmtDate(one.at)}` : t('sin hacer');
+  }
   const rm = state.which === 'remodel';
   const asset = state.which === 'asset';
   $('btn-download').textContent = t(rm ? 'Descargar .blend' : (asset ? 'Descargar .glb' : 'Descargar STL'));
@@ -437,8 +398,8 @@ function refreshButtons() {
     $('download-piece-b').href = url + 'piece-b.stl';
     $('download-pieces-3mf').href = url + 'pieces.3mf';
   }
-  $('btn-download').disabled = !p || !(rm ? r.remodel : (asset ? r.asset?.files?.includes('asset.glb') : r.sculpt));
-  $('btn-export').disabled = !p || !(r.sculpt || r.remodel);
+  $('btn-download').hidden = !p || !(rm ? r.remodel : (asset ? r.asset?.files?.includes('asset.glb') : r.sculpt));
+  $('btn-export').hidden = !p || !(r.sculpt || r.remodel);
 }
 
 function drawResult() {
@@ -448,18 +409,18 @@ function drawResult() {
   $('send-result').hidden = !p?.results?.[state.which];
   const sent = Object.values(p?.family_exports?.[state.which] || {})
     .concat(Object.values(p?.family_exports?.split || {}));
-  $('sent-results').replaceChildren(...sent.map((file) => el('a', { class: 'btn small', href: file.uri,
+  $('sent-results').replaceChildren(...sent.map((file) => el('a', { class: 'h-btn', href: file.uri,
     'data-hoard-uri': file.uri, title: file.name, text: t('Abrir archivo enviado') })));
   if (!p) return;
   const src = p.source;
   const triangleCount = (n) => t('${n} triángulos', { n: nf.format(n) });
   const measurements = (values, unit) => el('span', {}, t('Medidas') + ': ',
     el('b', { text: `${values.map((v) => nf.format(v)).join(' × ')} ${unit}` }));
-  bar.append(el('span', {}, t('Origen') + ': ', el('b', { text: triangleCount(src.triangles) }), ` · ${src.format.toUpperCase()}`));
+  bar.append(el('span', {}, t('Origen') + ': ', el('b', { text: triangleCount(src.triangles) }), `, ${src.format.toUpperCase()}`));
   if (state.which === 'remodel' && (p.results || {}).remodel) {
     const m = p.results.remodel;
     bar.append(el('span', {}, t('Remodelado') + ': ', el('b', { text: `${nf.format(m.quads)} quads` }),
-      ` · ${triangleCount(m.tris)} · ${nf.format(m.ngons)} n-gons · ${t('${n} vértices', { n: nf.format(m.verts) })}`));
+      `, ${triangleCount(m.tris)}, ${nf.format(m.ngons)} n-gons, ${t('${n} vértices', { n: nf.format(m.verts) })}`));
     bar.append(el('span', { text: t('${objects} objetos de ${pieces} piezas', m) }));
     if (m.completed_sides) bar.append(el('span', { text: t(m.completed_sides === 1 ? 'Un lado completado' : '${n} lados completados', { n: m.completed_sides }) }));
     bar.append(measurements(m.size_mm, 'mm'));
@@ -469,16 +430,17 @@ function drawResult() {
   if (state.which === 'asset' && (p.results || {}).asset) {
     const a = p.results.asset;
     bar.append(el('span', {}, t('Asset de juego') + ': ', el('b', { text: triangleCount(a.triangles) }),
-      a.low_quads ? ` · ${nf.format(a.low_quads)} quads` : '', ` · ${a.method === 'quadriflow' ? 'QuadriFlow' : t('decimación')}`));
+      a.low_quads ? `, ${nf.format(a.low_quads)} quads` : '', `, ${a.method === 'quadriflow' ? 'QuadriFlow' : t('decimación')}`));
     bar.append(measurements(a.size_m, 'm'));
-    bar.append(el('span', { text: t('Mapas de ${px} px · Ocupación UV: ${coverage} %', { px: a.spec.texture_px, coverage: Math.round(a.uv_coverage * 100) }) }));
+    bar.append(el('span', { text: t('Mapas de ${px} px, ocupación UV ${coverage} %', { px: a.spec.texture_px, coverage: Math.round(a.uv_coverage * 100) }) }));
     for (const note of a.notes || []) bar.append(el('span', { class: 'warn', text: note }));
     bar.append(el('span', { text: `${a.seconds} s` }));
     return;
   }
-  const r = (p.results || {})[state.which === 'before' ? 'sculpt' : state.which];
+  const shown = ['before', 'relief'].includes(state.which) ? 'sculpt' : state.which;
+  const r = (p.results || {})[shown];
   if (!r) { bar.append(el('span', { text: t('Sin esculpir todavía.') })); return; }
-  bar.append(el('span', {}, t(WHY[state.which === 'before' ? 'sculpt' : state.which]) + ': ',
+  bar.append(el('span', {}, t(WHY[shown]) + ': ',
     el('b', { text: triangleCount(r.triangles_total) })), measurements(r.size_mm, 'mm'));
   if (r.edge_mm) bar.append(el('span', { class: r.edge_mm > r.edge_asked_mm * 1.05 ? 'warn' : '' },
     t('Detalle: ${n} mm', { n: nf.format(r.edge_mm) }) + (r.edge_mm > r.edge_asked_mm * 1.05
@@ -492,7 +454,7 @@ function drawResult() {
   }
   if (r.cavities_filled) bar.append(el('span', { text: t(r.cavities_filled === 1
     ? 'Una cavidad rellenada' : '${n} cavidades rellenadas', { n: nf.format(r.cavities_filled) }) }));
-  bar.append(el('span', { text: `${human(r.file_bytes)} · ${r.seconds} s` }));
+  bar.append(el('span', { text: `${human(r.file_bytes)}, ${r.seconds} s` }));
 }
 
 async function drawPieces() {
@@ -505,14 +467,14 @@ async function drawPieces() {
   const save = async (type, change) => { try { await call('remodel_set', { project_id: p.id, types: { [type]: change } }); drawPieces(); } catch (err) { fail(err); } };
   for (const part of plan.types) {
     const type = t('Tipo ${n}', { n: part.type });
-    const kind = el('select', { class: 'input', 'aria-label': type, onchange: (ev) => save(part.type, { kind: ev.target.value }) },
+    const kind = el('select', { class: 'h-campo', 'aria-label': type, onchange: (ev) => save(part.type, { kind: ev.target.value }) },
       KINDS.filter(([v]) => part.allowed.includes(v)).map(([v, txt]) => el('option', { value: v, text: t(txt), selected: v === part.kind })));
     const params = el('div', { class: 'pparams' }, (PARAMS[part.kind] || []).map(([key, label, dflt]) => el('label', {}, t(label),
-      el('input', { class: 'input', type: 'number', step: 'any', value: part.params[key] ?? dflt, onchange: (ev) => save(part.type, { params: { [key]: +ev.target.value } }) }))));
+      el('input', { class: 'h-campo', type: 'number', step: 'any', value: part.params[key] ?? dflt, onchange: (ev) => save(part.type, { params: { [key]: +ev.target.value } }) }))));
     const mats = Object.keys(part.materials).slice(0, 3).map((name) => name === 'sin material' ? t(name) : name).join(', ');
     list.append(el('div', { class: 'piece' },
       el('div', { class: 'phead' }, el('b', { text: type }), el('span', { text: `× ${part.count}` }), kind),
-      el('div', { class: 'pmeta', text: `${part.size_mm.map((v) => nf.format(v)).join(' × ')} mm · ${t('${n} triángulos', { n: part.triangles })} · ${mats}${part.what ? ` · ${part.what}` : ''}` }),
+      el('div', { class: 'pmeta', text: `${part.size_mm.map((v) => nf.format(v)).join(' × ')} mm, ${t('${n} triángulos', { n: part.triangles })}, ${mats}${part.what ? `, ${part.what}` : ''}` }),
       params));
   }
 }
@@ -542,7 +504,7 @@ function drawDirector() {
 }
 
 async function startRemodelDirect() {
-  const wish = el('textarea', { class: 'input', rows: '3', placeholder: 'Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)' });
+  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: 'Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)' });
   const r = await modal({ title: 'Remodelar con IA', body: [
     el('p', { text: 'El modelo mira cada tipo de pieza del original y sus texturas, decide qué es y con qué parámetros se reconstruye, mira la construcción junto al original y la corrige. Sus decisiones sustituyen a las del panel Piezas.' }), wish],
     buttons: [{ label: 'Cancelar', value: null }, { label: 'Empezar', value: 'ok', kind: 'primary' }] });
@@ -551,7 +513,7 @@ async function startRemodelDirect() {
 }
 
 async function startDirect() {
-  const wish = el('textarea', { class: 'input', rows: '3', placeholder: 'Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)' });
+  const wish = el('textarea', { class: 'h-campo', rows: '3', placeholder: 'Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)' });
   const r = await modal({ title: 'Dirigir con IA', body: [
     el('p', { text: 'El modelo mira cada material, decide receta, profundidad, recortes y detalle añadido, esculpe una prueba, la mira junto al original y la rehace mientras no le convenza. Después hace el esculpido final. Sus decisiones sustituyen a las recetas actuales.' }), wish],
     buttons: [{ label: 'Cancelar', value: null }, { label: 'Empezar', value: 'ok', kind: 'primary' }] });
@@ -565,20 +527,21 @@ async function startDirect() {
 function drawMaterials() {
   const p = state.project, list = $('mat-list');
   const mats = Object.entries(p.materials).sort((a, b) => b[1].share - a[1].share);
-  $('mat-count').textContent = `${mats.length}`;
+  $('mat-count').textContent = mats.length > 1 ? `${mats.length}` : '';
+  $('bulk').hidden = mats.length < 2;
   list.replaceChildren();
   for (const [name, m] of mats) {
-    const recipe = el('select', { class: 'input', 'aria-label': `Receta de ${name}`, onchange: (ev) => saveMaterial(name, { recipe: ev.target.value }) },
+    const recipe = el('select', { class: 'h-campo', 'aria-label': `Receta de ${name}`, onchange: (ev) => saveMaterial(name, { recipe: ev.target.value }) },
       RECIPES.map(([v, label]) => el('option', { value: v, text: t(label), selected: v === m.recipe })));
-    const depth = el('input', { class: 'input', type: 'number', min: '0', max: '20', step: '0.1', value: m.depth_mm, title: 'Profundidad del relieve (mm)',
+    const depth = el('input', { class: 'h-campo', type: 'number', min: '0', max: '20', step: '0.1', value: m.depth_mm, title: 'Profundidad del relieve (mm)',
       'aria-label': `Profundidad de ${name}`, onchange: (ev) => saveMaterial(name, { depth_mm: +ev.target.value }) });
     const cut = m.transparent > 0.01 && m.transparent < 0.99 ? el('label', { class: 'check', title: 'Quitar lo que la textura deja transparente (vallas, hojas, barandillas) y dar grosor al resto' },
       el('input', { type: 'checkbox', checked: !!m.cutout, onchange: (ev) => saveMaterial(name, { cutout: ev.target.checked }) }), el('span', { text: 'Recortar por transparencia' })) : null;
     const e = m.enrich || null;
-    const ePat = el('select', { class: 'input', title: 'Detalle esculpido que la textura no trae', 'aria-label': `Detalle añadido de ${name}` },
+    const ePat = el('select', { class: 'h-campo', title: 'Detalle esculpido que la textura no trae', 'aria-label': `Detalle añadido de ${name}` },
       PATTERNS.map(([v, label]) => el('option', { value: v, text: t(label), selected: v === (e ? e.pattern : '') })));
-    const eSize = el('input', { class: 'input', type: 'number', min: '0.3', max: '60', step: '0.5', value: e ? e.size_mm : 2, title: 'Tamaño de cada piedra, hilada o tabla (mm)', disabled: !e });
-    const eDepth = el('input', { class: 'input', type: 'number', min: '0', max: '10', step: '0.1', value: e ? e.depth_mm : 0.3, title: 'Profundidad del detalle (mm)', disabled: !e });
+    const eSize = el('input', { class: 'h-campo', type: 'number', min: '0.3', max: '60', step: '0.5', value: e ? e.size_mm : 2, title: 'Tamaño de cada piedra, hilada o tabla (mm)', disabled: !e });
+    const eDepth = el('input', { class: 'h-campo', type: 'number', min: '0', max: '10', step: '0.1', value: e ? e.depth_mm : 0.3, title: 'Profundidad del detalle (mm)', disabled: !e });
     const saveEnrich = () => saveMaterial(name, ePat.value ? { enrich: { pattern: ePat.value, size_mm: +eSize.value || 2, depth_mm: +eDepth.value || 0.3 } } : { no_enrich: true });
     for (const n of [ePat, eSize, eDepth]) n.addEventListener('change', saveEnrich);
     const tex = m.texture[0] ? `${m.texture[0]}×${m.texture[1]}` : t('sin textura');
@@ -588,7 +551,7 @@ function drawMaterials() {
       el('div', {},
         el('div', { class: 'mname', text: name === 'sin material' ? t(name) : name, title: name }),
         m.what ? el('div', { class: 'mwhat', text: m.what, title: m.what }) : null,
-        el('div', { class: 'mmeta', text: `${nf.format(m.share * 100)} % · ${tex}${m.normal_map ? ', ' + t('Mapa de normales') : ''}${m.why ? ` · ${t(m.why)}` : ''}` }),
+        el('div', { class: 'mmeta', text: `${nf.format(m.share * 100)} %, ${tex}${m.normal_map ? ', ' + t('Mapa de normales').toLowerCase() : ''}${m.why ? `, ${t(m.why)}` : ''}` }),
         el('div', { class: 'mctl' }, recipe, depth), el('div', { class: 'menr' }, ePat, eSize, eDepth), cut)));
   }
 }
@@ -604,6 +567,7 @@ async function saveMaterial(name, change) {
     const p = await call('project_get', { project_id: state.project.id });
     state.project = p;
     drawMaterials();
+    if (state.which === 'relief') relief.refresh(); else see('relief');
   } catch (err) { fail(err); }
 }
 
@@ -613,10 +577,10 @@ async function openMaterial(name, fromAddress = false) {
   const img = el('img', { class: 'sheet', alt: t('Textura, mapa de normales y mapa de alturas') });
   const src = () => { img.src = `/api/projects/${p.id}/materials/sheet?name=${encodeURIComponent(name)}&recipe=${recipe}&t=${Date.now()}`; };
   const bar = el('div', { class: 'recipes' }, RECIPES.filter(([v]) => v !== 'drop').map(([v, label]) =>
-    el('button', { class: 'btn small', type: 'button', onclick: () => { recipe = v; src(); } }, t(label))));
+    el('button', { class: 'h-btn', type: 'button', onclick: () => { recipe = v; src(); } }, t(label))));
   src();
   const address = p.addresses?.materials[name];
-  const copy = address && el('button', { class: 'btn small', type: 'button', onclick: () => copyAddress(address) }, t('Copiar dirección'));
+  const copy = address && el('button', { class: 'h-btn', type: 'button', onclick: () => copyAddress(address) }, t('Copiar dirección'));
   const r = await modal({ title: name, wide: true, body: [bar, img, copy,
     el('div', { class: 'legend' }, el('span', { text: t('Textura') }), el('span', { text: t('Mapa de normales') }),
       el('span', { text: t('Alturas (claro = sale, oscuro = se talla)') }))],
@@ -674,11 +638,11 @@ function watchJob(id) {
     let j;
     try { j = await call('job_status', { job_id: id }); } catch (err) { clearInterval(state.poll); state.poll = null; $('job').hidden = true; refreshButtons(); return; }
     const names = { asset: 'Preparando el asset', close: 'Cerrando', split: 'Partiendo', direct: 'Dirigiendo', remodel: 'Remodelando', remodel_direct: 'Remodelando', sculpt: 'Esculpiendo' };
-    $('job-stage').textContent = `${names[j.kind]} · ${j.stage}`;
+    $('job-stage').textContent = `${t(names[j.kind])}: ${t(j.stage)}`;
     $('job-fill').style.width = `${Math.round(j.progress * 100)}%`;
     cancel.hidden = !j.cancellable && !j.cancel_requested;
     cancel.disabled = cancelling || !j.cancellable;
-    cancel.textContent = j.cancel_requested ? 'Cancelando…' : 'Cancelar trabajo';
+    cancel.textContent = t(j.cancel_requested ? 'Cancelando' : 'Cancelar trabajo');
     if (['done', 'error', 'cancelled'].includes(j.state)) {
       clearInterval(state.poll); state.poll = null; $('job').hidden = true;
       if (j.state === 'error') toast(j.error, 'err', 12000);
@@ -713,7 +677,7 @@ function compareAsset(project, asset) {
   const source = asset.source === 'closed' ? t('Sólido cerrado') : t('Esculpido');
   const metrics = (direction, row) => el('div', { class: 'surface-reading' },
     el('strong', { text: direction }), el('span', { text: t('Media') + ': ' + mm(row.mean_mm) }),
-    el('span', { text: 'P95 · ' + mm(row.p95_mm) }),
+    el('span', { text: 'P95: ' + mm(row.p95_mm) }),
     el('span', { text: t('Máximo') + ': ' + mm(row.max_mm) }),
     el('small', { text: t('Muestras') + ': ' + nf.format(row.samples) }),
     el('small', { text: t('Pico X, Y, Z') + ': ' + row.peak_xyz_mm.map(mm).join(' / ') }));
@@ -723,14 +687,14 @@ function compareAsset(project, asset) {
   const uv = q.uv;
   const content = el('div', { class: 'surface-report' },
     el('div', { class: 'surface-data' },
-      el('strong', { text: 'A · ' + source + '   /   B · ' + t('Malla ligera') }),
+      el('strong', { text: 'A: ' + source + ', B: ' + t('Malla ligera') }),
       el('p', { text: t('Distancia a la superficie más cercana antes de hornear y escalar. Las muestras pueden omitir detalles pequeños.') }),
       metrics('A → B', q.high_to_low), metrics('B → A', q.low_to_high),
       el('strong', { text: t('Cambio de tamaño') }), el('p', { text: axes.join(', ') }),
-      el('strong', { text: 'UV · ' + nf.format(uv.triangles) + ' ' + t('triángulos') }),
+      el('strong', { text: 'UV: ' + nf.format(uv.triangles) + ' ' + t('triángulos') }),
       el('span', { class: uv.outside || uv.degenerate || uv.invalid ? 'surface-warn' : '',
-        text: t('Fuera') + ' ' + uv.outside + ' · ' + t('Sin área') + ' ' + uv.degenerate + ', ' + t('No válidos') + ' ' + uv.invalid }),
-      el('a', { class: 'btn small', href: url, text: t('Descargar mapa PNG') })),
+        text: t('Fuera') + ' ' + uv.outside + ', ' + t('Sin área').toLowerCase() + ' ' + uv.degenerate + ', ' + t('No válidos').toLowerCase() + ' ' + uv.invalid }),
+      el('a', { class: 'h-btn', href: url, text: t('Descargar mapa PNG') })),
     el('img', { class: 'sheet', src: url, alt: t('Distancias en tres proyecciones. Los círculos marcan los máximos.') }));
   return modal({ title, body: content, wide: true });
 }
@@ -741,14 +705,14 @@ function drawAssetFiles(p, r) {
   if (card.hidden) return;
   const labels = { 'asset.glb': 'glTF (.glb)', 'asset.fbx': 'FBX', 'asset_normal.png': 'Mapa de normales', 'asset_ao.png': 'Mapa de oclusión' };
   $('asset-files').replaceChildren(...(r.asset.files || []).filter((name) => Object.hasOwn(labels, name)).map((name) =>
-    el('a', { class: 'btn small', href: `/api/projects/${p.id}/asset/${encodeURIComponent(name)}`, text: t(labels[name]) })));
-  if (r.asset.quality) $('asset-files').prepend(el('button', { type: 'button', class: 'btn small',
+    el('a', { class: 'h-btn', href: `/api/projects/${p.id}/asset/${encodeURIComponent(name)}`, text: t(labels[name]) })));
+  if (r.asset.quality) $('asset-files').prepend(el('button', { type: 'button', class: 'h-btn',
     text: t('Comparar superficies'), onclick: () => compareAsset(p, r.asset) }));
 }
 
 async function startAsset() {
-  const number = (value, min, max, step = 1) => el('input', { class: 'input', type: 'number', value, min, max, step });
-  const select = (options, value) => el('select', { class: 'input' }, options.map(([v, text]) => el('option', { value: v, text, selected: v === value })));
+  const number = (value, min, max, step = 1) => el('input', { class: 'h-campo', type: 'number', value, min, max, step });
+  const select = (options, value) => el('select', { class: 'h-campo' }, options.map(([v, text]) => el('option', { value: v, text, selected: v === value })));
   const source = select([['auto', 'El sólido cerrado si existe, si no el esculpido'], ['closed', 'Sólido cerrado'], ['sculpt', 'Esculpido']], 'auto');
   const method = select([['quadriflow', 'QuadriFlow (quads limpios)'], ['decimate', 'Decimación (triángulos)']], 'quadriflow');
   const faces = number(5000, 100, 500000, 100), size = number(1, 0.01, 10000, 'any');
@@ -769,8 +733,8 @@ async function startAsset() {
 }
 
 async function startSplit() {
-  const axis = el('select', { class: 'input' }, ['X', 'Y', 'Z'].map((a) => el('option', { value: a.toLowerCase(), text: a })));
-  const number = (value, min, max, step = 0.1) => el('input', { class: 'input', type: 'number', value, min, max, step });
+  const axis = el('select', { class: 'h-campo' }, ['X', 'Y', 'Z'].map((a) => el('option', { value: a.toLowerCase(), text: a })));
+  const number = (value, min, max, step = 0.1) => el('input', { class: 'h-campo', type: 'number', value, min, max, step });
   const position = number('', 0.1, 2000), pins = number(2, 0, 2, 1), diameter = number(4, 1, 20);
   const depth = number(3, 0.5, 15), clearance = number(0.25, 0, 2, 0.05);
   position.placeholder = 'Mitad';
@@ -788,13 +752,13 @@ async function startSplit() {
 async function openSettings() {
   let s, st;
   try { [s, st] = await Promise.all([call('settings_get'), call('status')]); } catch (err) { fail(err); return; }
-  const dirs = el('textarea', { class: 'input', rows: '4', placeholder: 'Una carpeta por línea' });
+  const dirs = el('textarea', { class: 'h-campo', rows: '4', placeholder: 'Una carpeta por línea' });
   dirs.value = s.library_dirs.join('\n');
-  const voxel = el('input', { class: 'input', type: 'number', min: '0.05', max: '5', step: '0.05', value: s.voxel_mm });
-  const shell = el('input', { class: 'input', type: 'number', min: '0', max: '20', step: '0.1', value: s.shell_mm });
-  const blender = el('input', { class: 'input', type: 'text', value: s.blender, placeholder: st.blender || 'No encuentro Blender: escribe la ruta de blender.exe' });
-  const depthModel = el('input', { class: 'input', type: 'text', value: s.depth_model, placeholder: 'Carpeta de Depth Anything V2' });
-  const depthPython = el('input', { class: 'input', type: 'text', value: s.depth_python, placeholder: 'Opcional si Phidias ya tiene Torch y Transformers' });
+  const voxel = el('input', { class: 'h-campo', type: 'number', min: '0.05', max: '5', step: '0.05', value: s.voxel_mm });
+  const shell = el('input', { class: 'h-campo', type: 'number', min: '0', max: '20', step: '0.1', value: s.shell_mm });
+  const blender = el('input', { class: 'h-campo', type: 'text', value: s.blender, placeholder: st.blender || 'No encuentro Blender: escribe la ruta de blender.exe' });
+  const depthModel = el('input', { class: 'h-campo', type: 'text', value: s.depth_model, placeholder: 'Carpeta de Depth Anything V2' });
+  const depthPython = el('input', { class: 'h-campo', type: 'text', value: s.depth_python, placeholder: 'Opcional si Phidias ya tiene Torch y Transformers' });
   const r = await modal({ title: 'Ajustes', body: [
     el('label', {}, el('span', { text: 'Carpetas con modelos (OBJ, DAE, GLB, glTF, FBX, .blend o ZIP)' }), dirs),
     el('label', { class: 'field' }, el('span', { text: 'Cerrar malla: tamaño de vóxel (mm)' }), voxel),
@@ -841,7 +805,7 @@ $('create-variant').addEventListener('click', async (event) => {
   if (!project) return;
   const button = event.currentTarget;
   button.disabled = true;
-  button.textContent = t('Creando variante…');
+  button.textContent = t('Creando variante');
   try {
     await flushSettings();
     const variant = await call('project_variant', {
@@ -865,7 +829,7 @@ async function sendResult(result, button, label) {
     store('send-destination') || '', t('Enviar'));
   if (!destination) return;
   button.disabled = true;
-  button.textContent = t('Enviando…');
+  button.textContent = t('Enviando');
   try {
     const file = await call('result_send', { project_id: project.id, result, destination });
     store('send-destination', destination);
@@ -887,9 +851,9 @@ $('send-split').addEventListener('click', (event) => sendResult('split', event.c
 $('inspect-mesh').addEventListener('click', async () => {
   const project = state.project;
   if (!project) return;
-  const result = state.which;
-  const output = el('div', {}, el('p', { role: 'status', text: t('Midiendo la malla…') }));
-  modal({ title: `${t('Inspeccionar malla')} · ${t(WHY[result])}`, body: output });
+  const result = state.which === 'relief' ? 'before' : state.which;
+  const output = el('div', {}, el('p', { role: 'status', text: t('Midiendo la malla') }));
+  modal({ title: `${t('Inspeccionar malla')}: ${t(WHY[result])}`, body: output });
   try {
     const report = await call('mesh_inspect', { project_id: project.id, result });
     const labels = [['vertices', 'Vértices'], ['triangles', 'Triángulos'], ['boundary_edges', 'Bordes abiertos'],
@@ -907,11 +871,11 @@ $('inspect-mesh').addEventListener('click', async () => {
 $('compare-project').addEventListener('click', async () => {
   const project = state.project;
   if (!project) return;
-  const result = state.which;
+  const result = state.which === 'relief' ? 'before' : state.which;
   const choices = [...new Map([project, ...state.projects].map((item) => [item.id, item])).values()];
-  const other = el('select', { class: 'input', 'aria-label': t('Proyecto para comparar') },
+  const other = el('select', { class: 'h-campo', 'aria-label': t('Proyecto para comparar') },
     choices.map((item) => el('option', { value: item.id, text: item.name })));
-  const mesh = el('select', { class: 'input', 'aria-label': t('Vista para comparar') });
+  const mesh = el('select', { class: 'h-campo', 'aria-label': t('Vista para comparar') });
   const status = el('p', { role: 'status' });
   const output = el('div', { class: 'compare-output' });
   other.value = choices.some((item) => item.id === project.variant_of) ? project.variant_of : project.id;
@@ -929,7 +893,7 @@ $('compare-project').addEventListener('click', async () => {
   async function draw() {
     const version = ++latest;
     const args = { other_id: other.value, result, other_result: mesh.value };
-    status.textContent = t('Comparando…');
+    status.textContent = t('Comparando');
     output.replaceChildren();
     try {
       const report = await call('project_compare', { project_id: project.id, ...args });
@@ -938,13 +902,13 @@ $('compare-project').addEventListener('click', async () => {
         src: `/api/projects/${project.id}/compare.png?${new URLSearchParams(args)}` });
       image.addEventListener('error', () => { if (version === latest) status.textContent = t('No se pudo dibujar la comparación.'); });
       const stats = el('div', { class: 'compare-stats' }, [report.left, report.right].map((row) =>
-        el('div', {}, el('strong', { text: row.name }), el('p', { text: `${t(WHY[row.result])} · ${dimensions(row.dimensions_mm)}` }))));
+        el('div', {}, el('strong', { text: row.name }), el('p', { text: `${t(WHY[row.result])}, ${dimensions(row.dimensions_mm)}` }))));
       const changes = Object.entries(report.material_changes);
       output.append(stats, image, el('p', { text: t('Diferencia X × Y × Z: ${dimensions}', { dimensions: dimensions(report.delta_mm) }) }));
       if (changes.length) {
-        const describe = (m) => m.recipe ? `${t(RECIPES.find(([key]) => key === m.recipe)?.[1] || m.recipe)} · ${nf.format(m.depth_mm ?? 0)} mm` : '—';
+        const describe = (m) => m.recipe ? `${t(RECIPES.find(([key]) => key === m.recipe)?.[1] || m.recipe)}, ${nf.format(m.depth_mm ?? 0)} mm` : t('nada');
         output.append(el('details', {}, el('summary', { text: t('Materiales con cambios (${n})', { n: changes.length }) }),
-          el('ul', {}, changes.map(([name, pair]) => el('li', { text: `${name} · ${describe(pair.left)} → ${describe(pair.right)}` })))));
+          el('ul', {}, changes.map(([name, pair]) => el('li', { text: `${name}: ${describe(pair.left)} → ${describe(pair.right)}` })))));
       }
       status.textContent = '';
     } catch (error) {
@@ -957,18 +921,13 @@ $('compare-project').addEventListener('click', async () => {
   modal({ title: t('Comparar mallas'), wide: true, body: [el('div', { class: 'row compare-controls' }, other, mesh), status, output] });
   chooseMesh();
 });
-$('jump-related').addEventListener('click', () => {
-  const panel = $('related-card');
-  panel.focus({ preventScroll: true });
-  panel.scrollIntoView({ block: 'center' });
-});
 $('publish-memory').addEventListener('click', async (event) => {
   const project = state.project;
   if (!project) return;
   const button = event.currentTarget;
   const status = $('publish-memory-status');
   button.disabled = true;
-  status.textContent = t('Publicando…');
+  status.textContent = t('Publicando');
   try {
     const report = await call('project_publish_memory', { project_id: project.id });
     if (state.project?.id !== project.id) return;
@@ -990,9 +949,9 @@ $('lib-refresh').addEventListener('click', () => loadLibrary(true));
 $('btn-settings').addEventListener('click', openSettings);
 linkText($('scan-source'));
 $('import-family-mesh').addEventListener('click', async () => {
-  const input = el('input', { class: 'input', placeholder: 'hoard://atlas/file/…', required: true });
+  const input = el('input', { class: 'h-campo', placeholder: 'hoard://atlas/file/…', required: true });
   const axis = (values, chosen) => {
-    const select = el('select', { class: 'input' }, values.map(([value, name]) => el('option', { value, text: name })));
+    const select = el('select', { class: 'h-campo' }, values.map(([value, name]) => el('option', { value, text: name })));
     select.value = chosen;
     return select;
   };
@@ -1011,7 +970,7 @@ $('import-family-mesh').addEventListener('click', async () => {
   const button = $('import-family-mesh');
   const version = ++navigation;
   button.disabled = true;
-  button.textContent = t('Importando modelo…');
+  button.textContent = t('Importando modelo');
   try {
     const project = await call('import_family_mesh', { uri: input.value.trim(), unit: unit.value,
       up: up.value, handedness: handedness.value });
@@ -1025,15 +984,96 @@ $('import-family-mesh').addEventListener('click', async () => {
 });
 $('btn-skills').addEventListener('click', () => window.open('/api/agent/skills/page', '_blank', 'noopener'));
 for (const id of ['s-size', 's-edge', 's-faces', 's-ground', 's-base', 's-plinth', 's-plinth-name', 's-plinth-socket', 's-plinth-depth']) $(id).addEventListener('change', saveSettings);
-for (const b of $('view-seg').children) b.addEventListener('click', () => {
-  state.which = b.dataset.which;
+function see(which) {
+  state.which = which;
   $('address-notice').hidden = true;
   const id = state.project.id;
-  setRoute(state.which === 'before' ? `#/project/${id}` : `#/project/${id}/result/${state.which}`);
+  setRoute(['before', 'relief'].includes(which) ? `#/project/${id}` : `#/project/${id}/result/${which}`);
   refreshButtons();
   drawResult();
   loadMesh(true);
+}
+for (const b of $('view-seg').children) b.addEventListener('click', () => see(b.dataset.which));
+
+async function reloadProject() {
+  const id = state.project?.id;
+  if (!id) return;
+  const p = await call('project_get', { project_id: id }).catch(() => null);
+  if (p && state.project?.id === id) setProject(p, true);
+}
+
+// ------------------------------------------------------------------ the sheets on the right
+function sheet(name) {
+  state.sheet = name;
+  for (const b of $('sheets').children) b.setAttribute('aria-selected', String(b.dataset.sheet === name));
+  for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name;
+  if (name === 'pieces' && state.project) drawPieces();
+  if (name === 'print') drawWeight();
+  if (name !== 'relief') relief.stopPicking();
+}
+for (const b of $('sheets').children) b.addEventListener('click', () => sheet(b.dataset.sheet));
+
+async function drawWeight() {
+  const s = await call('settings_get').catch(() => null);
+  if (!s) return;
+  if (!$('w-filament').options.length) $('w-filament').append(...['pla', 'petg', 'abs', 'asa', 'tpu', 'pa', 'pc', 'pla-cf', 'petg-cf', 'resin'].map((key) => el('option', { value: key, text: { pa: 'Nylon', resin: t('Resina') }[key] || key.toUpperCase() })));
+  $('w-filament').value = s.filament; $('w-infill').value = Math.round(s.infill * 100); $('w-walls').value = s.walls;
+}
+for (const id of ['w-filament', 'w-infill', 'w-walls']) $(id).addEventListener('change', async () => {
+  try { await call('settings_set', { changes: { filament: $('w-filament').value, infill: +$('w-infill').value / 100, walls: +$('w-walls').value } }); if (state.which === 'relief') relief.refresh(); } catch (error) { fail(error); }
 });
+
+// ------------------------------------------------------------------ opening files, by hand or dropped
+const IMAGE = /\.(png|jpe?g|webp)$/i;
+async function openFile(file) {
+  $('state-line').textContent = t('Abriendo ${name}', { name: file.name });
+  try {
+    const { path } = await api(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', raw: file });
+    await openPath(path);
+  } catch (error) { fail(error); } finally { $('state-line').textContent = ''; }
+}
+async function openPath(path, name = '') {
+  const version = ++navigation, p = await call('project_create', { source: path, name });
+  if (version === navigation) { selectTab('projects'); setProject(p); }
+  loadProjects();
+}
+for (const id of ['btn-open', 'btn-open-empty']) $(id).addEventListener('click', () => $('open-file').click());
+$('open-file').addEventListener('change', () => { const file = $('open-file').files[0]; $('open-file').value = ''; if (file) openFile(file); });
+const studio = $('studio');
+studio.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('viewport').classList.add('suelta'); } });
+studio.addEventListener('dragleave', (e) => { if (!studio.contains(e.relatedTarget)) $('viewport').classList.remove('suelta'); });
+studio.addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  $('viewport').classList.remove('suelta');
+  if (!file) return;
+  e.preventDefault();
+  if (IMAGE.test(file.name) || file.type.startsWith('image/')) { if (state.project) relief.stamp(file, { spot: view.pick(e) }); else toast(t('Abre antes una pieza.'), 'err'); } else openFile(file);
+});
+
+// ------------------------------------------------------------------ the gestures of the family
+function gestures() {
+  const mine = (x) => x.app === 'phidias' && x.kind === 'project';
+  window.hoardGestures = Object.assign(window.hoardGestures || {}, {
+    ctrlK: true,
+    open: (x) => { if (!mine(x)) return false; openProject(x.id); return true; },
+    actions: [
+      { id: 'zone', title: { es: 'Esculpir una zona', en: 'Sculpt a zone' }, icon: 'plus', keywords: 'textura relieve madera piedra', when: (xs) => !xs.length && !!state.project, run: () => { sheet('relief'); relief.pick(); } },
+      { id: 'sculpt', title: { es: 'Esculpir', en: 'Sculpt' }, icon: 'mesh', keywords: 'alta resolución', when: (xs) => xs.length === 1 && mine(xs[0]), run: async ([x]) => { if (state.project?.id !== x.id) await openProject(x.id); startJob('sculpt_start'); } },
+      { id: 'variant', title: { es: 'Crear variante', en: 'Create variant' }, icon: 'copy', when: (xs) => xs.length === 1 && mine(xs[0]), run: async ([x]) => { try { const v = await call('project_variant', { project_id: x.id }); setProject(v); loadProjects(); } catch (error) { fail(error); } } },
+      { id: 'open-file', title: { es: 'Abrir un archivo', en: 'Open a file' }, icon: 'open', when: (xs) => !xs.length, run: () => $('open-file').click() },
+      ...[['relief', 'Relieve', 'Relief'], ['pieces', 'Piezas', 'Parts'], ['print', 'Impresión', 'Printing'], ['results', 'Resultados', 'Results']].map(([key, es, en]) => ({ id: `sheet-${key}`, title: { es, en }, group: t('Ir a'), icon: 'open', when: (xs) => !xs.length && !!state.project, run: () => sheet(key) })),
+    ],
+  });
+  window.hoardGestures.provide?.('phidias-projects', (text) => text.trim().length < 2 ? [] : state.projects.filter((p) => p.name.toLocaleLowerCase(lang).includes(text.trim().toLocaleLowerCase(lang))).slice(0, 8)
+    .map((p) => ({ group: t('Proyectos'), title: p.name, detail: `${nf.format(p.size_mm)} mm`, icon: 'mesh', always: true, run: () => openProject(p.id) })));
+}
+gestures();
+document.addEventListener('hoard-gestures', gestures);
+$('btn-find').addEventListener('click', () => window.hoardGestures?.palette?.({ things: [] }));
+$('btn-theme').addEventListener('click', () => window.switchTheme());
+$('btn-side').addEventListener('click', () => { setProject(null); });
+$('btn-dims').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); view.setDims(on); });
+for (const b of document.querySelectorAll('[data-look-from]')) b.addEventListener('click', () => view.look(b.dataset.lookFrom));
 $('btn-sculpt').addEventListener('click', () => startJob('sculpt_start'));
 $('btn-direct').addEventListener('click', startDirect);
 $('btn-remodel').addEventListener('click', () => startJob('remodel_start'));
@@ -1074,8 +1114,8 @@ $('bulk-depth').addEventListener('change', async (ev) => {
     loadProjects();
     return;
   }
-  loadLibrary();
   await loadProjects();
+  if (state.projects.length) selectTab('projects'); else loadLibrary();
   const last = !state.project && !location.hash && store('project');
   if (last && state.projects.some((p) => p.id === last)) openProject(last);
 })();

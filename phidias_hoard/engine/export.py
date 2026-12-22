@@ -22,6 +22,28 @@ def write_stl(path: Path, P: np.ndarray, F: np.ndarray, name: str = "phidias") -
     return int(Path(path).stat().st_size)
 
 
+def write_glb(path: Path, P: np.ndarray, F: np.ndarray, name: str = "phidias") -> None:
+    """A grey GLB in metres with Y up, its base on the floor."""
+    import json
+
+    Q = (P - np.array([*((P.min(0) + P.max(0)) / 2)[:2], P[:, 2].min()])) * 0.001
+    Q = np.stack([Q[:, 0], Q[:, 2], -Q[:, 1]], 1).astype("<f4")
+    points, index = Q.tobytes(), F.astype("<u4").tobytes()
+    doc = {"asset": {"version": "2.0", "generator": "Phidias"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": name}],
+           "materials": [{"name": "Pieza", "pbrMetallicRoughness": {"baseColorFactor": [0.68, 0.66, 0.61, 1], "metallicFactor": 0, "roughnessFactor": 0.85}}],
+           "meshes": [{"name": name, "primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0}]}],
+           "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(Q), "type": "VEC3", "min": Q.min(0).tolist(), "max": Q.max(0).tolist()},
+                         {"bufferView": 1, "componentType": 5125, "count": int(F.size), "type": "SCALAR"}],
+           "bufferViews": [{"buffer": 0, "byteLength": len(points), "target": 34962}, {"buffer": 0, "byteOffset": len(points), "byteLength": len(index), "target": 34963}],
+           "buffers": [{"byteLength": len(points) + len(index)}]}
+    head = json.dumps(doc, ensure_ascii=False).encode()
+    head += b" " * (-len(head) % 4)
+    body = points + index
+    with open(path, "wb") as fh:
+        fh.write(b"glTF" + np.array([2, 28 + len(head) + len(body), len(head)], "<u4").tobytes() + b"JSON" + head)
+        fh.write(np.array([len(body)], "<u4").tobytes() + b"BIN\0" + body)
+
+
 def write_ply(path: Path, P: np.ndarray, F: np.ndarray) -> None:
     """Binary PLY with shared points (what Blender reads fastest)."""
     with open(path, "wb") as fh:

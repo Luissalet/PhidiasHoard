@@ -33,7 +33,7 @@ export async function copyAddress(uri) {
   } catch {
     // The address stays selectable when the browser denies clipboard access.
     const { modal, el } = await import('/ui.js');
-    const input = el('input', { class: 'input', value: uri, readonly: true, 'aria-label': t('Dirección de la familia') });
+    const input = el('input', { class: 'h-campo', value: uri, readonly: true, 'aria-label': t('Dirección de la familia') });
     modal({ title: t('Copiar dirección'), body: input, onOpen: () => { input.focus(); input.select(); } });
   }
 }
@@ -67,6 +67,6 @@ export function followRelated(box) {
   box.addEventListener('auxclick', openTab, true);
   box.addEventListener('hoard-related-state', (event) => {
     const links = event.detail.state === 'ready' ? box.shadowRoot.querySelectorAll('a[data-uri]').length : 0;
-    $('jump-related').textContent = links ? t('Relacionado (${n})', { n: links }) : t('Relacionado');
+    $('jump-related').textContent = links ? `${t('Familia')} (${links})` : t('Familia');
   });
 }

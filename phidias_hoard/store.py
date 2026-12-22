@@ -3,6 +3,9 @@ pictures). A project points at its source model where it is; only zips are unpac
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
+import copy
 import shutil
 import threading
 import time
@@ -12,6 +15,10 @@ from typing import Any
 
 from .errors import PhidiasError
 from .hoard_link.atomic import read_json, write_json_atomic
+
+
+#: Projects changed inside :meth:`Store.apart`, by id: they are read back from here and never reach the disk.
+_APART: contextvars.ContextVar[dict[str, dict[str, Any]] | None] = contextvars.ContextVar("phidias_apart", default=None)
 
 
 class Store:
@@ -28,13 +35,34 @@ class Store:
             raise PhidiasError("not_found", "No hay ningún proyecto con ese id.")
         return self.root / pid
 
+    @contextlib.contextmanager
+    def apart(self):
+        """Whatever is saved inside stays inside: how a proposal is rehearsed and how a change is seen before it is kept."""
+        kept: dict[str, dict[str, Any]] = {}
+        token = _APART.set(kept)
+        try:
+            yield kept
+        finally:
+            _APART.reset(token)
+
+    @staticmethod
+    def is_apart() -> bool:
+        return _APART.get() is not None
+
     def get(self, pid: str) -> dict[str, Any]:
+        apart = _APART.get()
+        if apart is not None and pid in apart:
+            return copy.deepcopy(apart[pid])
         data = read_json(self.dir(pid) / "project.json", default=None)
         if not isinstance(data, dict):
             raise PhidiasError("not_found", "No hay ningún proyecto con ese id.", "Usa project_list para ver los que hay.")
         return data
 
     def save(self, project: dict[str, Any]) -> dict[str, Any]:
+        apart = _APART.get()
+        if apart is not None:
+            apart[project["id"]] = copy.deepcopy(project)
+            return project
         with self._lock:
             project["updated"] = time.time()
             d = self.dir(project["id"])

@@ -1,174 +1,223 @@
 <!doctype html>
-<html lang="es" data-hoard-app="phidias" data-hoard-copilot-position="left">
+<html lang="es" data-hoard-app="phidias">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1a1916">
-  <title>Phidias's Hoard</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#212120">
+  <title>Phidias</title>
   <link rel="icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/hoard-theme.css">
   <link rel="stylesheet" href="/app.css">
+  <script src="/theme.js"></script>
   <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
 </head>
-<body>
-  <header class="top">
-    <div class="brand">
-      <img src="/icon-192.png" alt="" class="brand-icon">
-      <span class="brand-name">Phidias's Hoard</span>
+<body class="h">
+<div class="h-app" id="app">
+  <header class="h-barra h-arriba">
+    <i class="h-canal"></i><b class="marca">Phidias</b>
+    <div class="cabeza" id="project-heading" hidden>
+      <h1 class="cabeza-nombre" id="project-title"></h1>
+      <a class="nota" id="variant-origin" hidden>Proyecto de origen</a>
     </div>
-    <div class="project-heading" id="project-heading" hidden>
-      <h1 class="project-title" id="project-title"></h1>
-      <button class="btn small" id="create-variant" type="button">Crear variante</button>
-      <a class="btn small" id="variant-origin" hidden>Proyecto de origen</a>
-      <button class="btn small" id="compare-project" type="button">Comparar</button>
-      <button class="btn small" id="copy-project-address" type="button">Copiar dirección</button>
-      <button class="btn small" id="jump-related" aria-controls="related-card" type="button">Relacionado</button>
-    </div>
+    <span class="h-crece"></span>
     <div class="job" id="job" hidden>
-      <span class="job-stage" id="job-stage"></span>
+      <span class="h-carga" id="job-stage"></span>
       <span class="job-bar"><span id="job-fill"></span></span>
-      <button class="btn small" id="job-cancel" type="button" hidden>Cancelar trabajo</button>
+      <button class="h-btn h-btn-s h-btn-0" id="job-cancel" type="button" hidden>Cancelar trabajo</button>
     </div>
-    <button class="btn small" id="btn-skills" title="Procedimientos de la biblioteca de skills que reciben los agentes que se conectan a esta app">Skills</button>
-    <button class="btn small" id="btn-settings" title="Carpetas de modelos y opciones de Blender">Ajustes</button>
-    <button class="btn small" id="import-family-mesh" type="button">Importar de la familia</button>
+    <button type="button" class="h-btn buscar" id="btn-find" aria-label="Buscar o hacer"><svg class="h-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM21 21l-5-5"/></svg><span>Buscar o hacer</span><kbd class="h-tecl">Ctrl K</kbd></button>
+    <button type="button" class="h-btn h-btn-0 h-btn-i" id="btn-theme" aria-label="Cambiar entre claro y oscuro" title="Claro u oscuro"><svg class="h-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18"/></svg></button>
   </header>
 
-  <main class="layout">
-    <aside class="side left">
-      <div class="tabs" role="tablist" aria-label="Modelos y proyectos">
-        <button class="tab active" id="tab-library" data-tab="library" role="tab" aria-controls="pane-library" aria-selected="true">Biblioteca</button>
-        <button class="tab" id="tab-projects" data-tab="projects" role="tab" aria-controls="pane-projects" aria-selected="false" tabindex="-1">Proyectos</button>
+  <aside class="h-lateral h-panel" id="side">
+    <div class="h-tabs" role="tablist" aria-label="Modelos y proyectos">
+      <button class="tab" id="tab-projects" data-tab="projects" role="tab" aria-controls="pane-projects" aria-selected="false" tabindex="-1">Proyectos</button>
+      <button class="tab active" id="tab-library" data-tab="library" role="tab" aria-controls="pane-library" aria-selected="true">Biblioteca</button>
+    </div>
+    <div class="pane" id="pane-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+      <input type="search" id="project-search" class="h-campo" placeholder="Buscar un proyecto" aria-label="Buscar un proyecto">
+      <div id="project-list" class="list"></div>
+    </div>
+    <div class="pane" id="pane-library" role="tabpanel" aria-labelledby="tab-library">
+      <div class="row">
+        <input type="search" id="lib-search" class="h-campo" placeholder="Buscar un modelo" aria-label="Buscar en la biblioteca">
+        <button class="h-btn h-btn-0" id="lib-refresh" title="Volver a leer las carpetas">Releer</button>
       </div>
-      <div class="pane" id="pane-library" role="tabpanel" aria-labelledby="tab-library">
-        <div class="row">
-          <input type="search" id="lib-search" class="input" placeholder="Buscar un escenario" aria-label="Buscar en la biblioteca">
-          <button class="btn small" id="lib-refresh" title="Volver a leer las carpetas">Releer</button>
-        </div>
-        <div id="lib-list" class="list"></div>
-      </div>
-      <div class="pane" id="pane-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
-        <input type="search" id="project-search" class="input" placeholder="Buscar un proyecto" aria-label="Buscar un proyecto">
-        <div id="project-list" class="list"></div>
-      </div>
-    </aside>
+      <div id="lib-list" class="list"></div>
+    </div>
+    <div class="pie">
+      <button class="h-fila" id="btn-open" type="button">Abrir un archivo</button>
+      <button class="h-fila" id="import-family-mesh" type="button">Importar de la familia</button>
+      <button class="h-fila" id="btn-settings" type="button">Ajustes</button>
+      <button class="h-fila" id="btn-skills" type="button">Procedimientos</button>
+      <input type="file" id="open-file" accept=".stl,.3mf,.obj,.glb,.gltf,.dae,.fbx,.blend,.zip" hidden>
+    </div>
+  </aside>
 
-    <section class="center" aria-label="Estudio">
-      <div class="studio" id="studio" tabindex="-1">
-      <div class="viewbar">
-        <div class="seg" id="view-seg" role="group" aria-label="Qué se ve">
-          <button data-which="before" class="active">Original</button>
-          <button data-which="remodel" disabled>Remodelado</button>
-          <button data-which="sculpt" disabled>Esculpido</button>
-          <button data-which="closed" disabled>Sólido cerrado</button>
-          <button data-which="asset" disabled>Asset de juego</button>
-        </div>
-        <label class="check" id="wire-box" hidden><input type="checkbox" id="wire" checked><span>Malla</span></label>
-        <span class="viewinfo" id="view-info"></span>
-        <span class="spacer"></span>
-        <button class="btn primary" id="btn-remodel" disabled title="Rehacer el modelo pieza a pieza en Blender con operaciones de modelado y quads limpios, usando el original como referencia">Remodelar</button>
-        <button class="btn" id="btn-remodel-ai" disabled title="El modelo decide qué es cada pieza y sus parámetros mirando el original y sus texturas, y corrige la construcción">Remodelar con IA</button>
-        <button class="btn" id="btn-direct" disabled title="Esculpido por desplazamiento dirigido por el modelo: mira cada material, decide cómo esculpirlo, mira el resultado y lo rehace">Esculpir con IA</button>
-        <button class="btn" id="btn-sculpt" disabled>Esculpir</button>
-        <button class="btn" id="btn-close" disabled title="Fundir todo en un único sólido estanco con Blender">Cerrar malla</button>
-        <button class="btn" id="btn-asset" disabled title="Pasar el resultado de alta resolución a un asset de juego: malla ligera, UV, mapas de normales y oclusión, glTF y FBX">Preparar asset</button>
-        <button class="btn" id="btn-download" disabled>Descargar STL</button>
-        <button class="btn" id="btn-download-obj" hidden>Descargar OBJ</button>
-        <button class="btn" id="btn-export" disabled title="Guardar el STL en una carpeta Phidias junto al modelo de origen">Guardar junto al modelo</button>
+  <main class="h-centro" id="studio" tabindex="-1" aria-label="Estudio">
+    <div class="h-herr" id="bar" hidden>
+      <button class="h-btn h-btn-0 h-btn-i solo-movil" id="btn-side" type="button" aria-label="Modelos y proyectos"><svg class="h-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="h-seg" id="view-seg" role="group" aria-label="Qué se ve">
+        <button data-which="before">Original</button>
+        <button data-which="relief">Relieve</button>
+        <button data-which="sculpt">Esculpido</button>
+        <button data-which="closed">Sólido</button>
+        <button data-which="remodel">Remodelado</button>
+        <button data-which="asset">Asset</button>
       </div>
-      <div class="viewport" id="viewport" tabindex="-1">
-        <div class="empty" id="empty">
-          <h2>Elige un escenario de la biblioteca</h2>
-          <p>Abre un modelo para esculpir el relieve de sus texturas o remodelar sus piezas. Puedes revisar la malla antes de exportarla.</p>
-        </div>
-        <div class="address-notice" id="address-notice" tabindex="-1" hidden>
-          <h2 id="address-message"></h2>
-          <button class="btn" id="address-action" type="button"></button>
-        </div>
-        <div class="loading" id="loading" hidden>Cargando la malla…</div>
-        <div class="address-notice mesh-notice" id="mesh-notice" role="status" hidden>
-          <p>La vista 3D no está disponible.</p>
-          <button class="btn" id="retry-mesh" type="button">Reintentar</button>
-        </div>
+      <label class="check" id="wire-box" hidden><input type="checkbox" class="h-cas" id="wire" checked><span>Malla</span></label>
+      <span class="h-crece"></span>
+      <button class="h-btn" id="btn-export" title="Guardar en una carpeta Phidias junto al modelo de origen">Guardar junto al modelo</button>
+      <button class="h-btn" id="btn-download">Descargar STL</button>
+      <button class="h-btn" id="btn-download-obj" hidden>Descargar OBJ</button>
+      <button class="h-btn h-btn-1" id="btn-sculpt">Esculpir</button>
+    </div>
+    <div class="h-aviso" id="notice" hidden></div>
+    <div class="viewport" id="viewport" tabindex="-1" data-look="content">
+      <svg class="cotas" id="dims" aria-hidden="true"></svg>
+      <div class="empty" id="empty">
+        <h2>Abre un modelo</h2>
+        <p>Una pieza para imprimir o un escenario con sus texturas. También puedes soltarlo aquí.</p>
+        <button class="h-btn h-btn-1" id="btn-open-empty" type="button">Abrir un archivo</button>
       </div>
-      <div class="resultbar">
-        <div class="result-details" id="resultbar"></div>
-        <span id="scan-source" hidden></span>
-        <button class="btn small" id="inspect-mesh" type="button" hidden>Inspeccionar malla</button>
-        <button class="btn small" id="send-result" type="button" hidden>Enviar a la familia</button>
-        <span class="row related-actions" id="sent-results"></span>
-        <button class="btn small" id="copy-result-address" type="button" hidden>Copiar dirección del resultado</button>
+      <div class="address-notice" id="address-notice" tabindex="-1" hidden>
+        <h2 id="address-message"></h2>
+        <button class="h-btn" id="address-action" type="button"></button>
       </div>
+      <span class="loading h-carga" id="loading" hidden>Cargando la malla</span>
+      <div class="address-notice" id="mesh-notice" role="status" hidden>
+        <p id="mesh-message">La vista 3D no está disponible.</p>
+        <button class="h-btn" id="retry-mesh" type="button">Reintentar</button>
       </div>
-      <section id="related-card" tabindex="-1" hidden>
-        <div class="row related-actions">
-          <button class="btn small" id="publish-memory" type="button">Publicar en la memoria central</button>
-          <span id="publish-memory-status" role="status"></span>
-        </div>
-        <hoard-related id="related" limit="6"></hoard-related>
-      </section>
-    </section>
+      <p class="visor-nota" id="view-note" hidden></p>
+      <div class="visor-izq" id="view-left" hidden>
+        <button type="button" class="h-btn" id="btn-dims" aria-pressed="true">Cotas</button>
+        <button type="button" class="h-btn" id="btn-tint" aria-pressed="true" hidden>Colores</button>
+        <span class="leyenda" id="legend" hidden><span><i class="pone"></i>Sale</span><span><i class="quita"></i>Se talla</span></span>
+      </div>
+      <div class="visor-der" id="view-right" hidden><div class="h-seg" role="group" aria-label="Vistas">
+        <button type="button" data-look-from="iso">Perspectiva</button><button type="button" data-look-from="front">Alzado</button><button type="button" data-look-from="top">Planta</button><button type="button" data-look-from="side">Perfil</button></div></div>
+    </div>
+  </main>
 
-    <aside class="side right" id="right" hidden>
+  <aside class="h-inspector h-panel" id="right" data-hoard-pane="inspector" hidden>
+    <div class="h-tabs" role="tablist" id="sheets">
+      <button type="button" role="tab" data-sheet="relief" aria-selected="true">Relieve</button>
+      <button type="button" role="tab" data-sheet="pieces" aria-selected="false">Piezas</button>
+      <button type="button" role="tab" data-sheet="print" aria-selected="false">Impresión</button>
+      <button type="button" role="tab" data-sheet="results" aria-selected="false">Resultados</button>
+      <button type="button" role="tab" data-sheet="family" aria-selected="false" id="jump-related">Familia</button>
+    </div>
+    <div class="hoja" data-pane="relief">
+      <section id="changes" hidden></section>
+      <section class="card" id="balance-card"><div id="balance"></div></section>
       <section class="card">
-        <h2>Impresión</h2>
-        <label class="field"><span>Lado mayor (mm)</span><input type="number" id="s-size" class="input" min="10" max="2000" step="5"></label>
-        <label class="field"><span>Detalle más fino (mm)</span><input type="number" id="s-edge" class="input" min="0.05" max="5" step="0.05"></label>
-        <label class="field"><span>Presupuesto de triángulos</span>
-          <select id="s-faces" class="input">
-            <option value="1000000">1 millón</option><option value="2000000">2 millones</option><option value="4000000">4 millones</option>
-            <option value="8000000">8 millones</option><option value="16000000">16 millones</option><option value="30000000">30 millones</option>
-          </select></label>
-        <label class="check"><input type="checkbox" id="s-ground"><span>Suelo macizo hasta la base</span></label>
-        <label class="field"><span>Grosor bajo el suelo (mm)</span><input type="number" id="s-base" class="input" min="0" max="100" step="0.5"></label>
-        <label class="field"><span>Peana</span>
-          <select id="s-plinth" class="input"><option value="none">Sin peana</option><option value="rect">Rectangular</option><option value="round">Redonda</option></select></label>
-        <div id="plinth-detail" hidden>
-          <label class="field"><span>Nombre grabado</span><input id="s-plinth-name" class="input" maxlength="60"></label>
-          <label class="field"><span>Diámetro del alojamiento (mm)</span><input id="s-plinth-socket" class="input" type="number" min="0" max="120" step="0.1"></label>
-          <label class="field"><span>Profundidad del alojamiento (mm)</span><input id="s-plinth-depth" class="input" type="number" min="0.4" max="10" step="0.1"></label>
-        </div>
-        <label class="check"><input type="checkbox" id="close-fill-interior" checked><span>Rellenar cavidades al cerrar</span></label>
-      </section>
-      <section class="card" id="print-card" tabindex="-1" hidden>
-        <h2>Archivos de impresión</h2>
-        <div class="row">
-          <a class="btn small" id="download-color-3mf">3MF con materiales</a>
-          <button class="btn small" id="btn-split" type="button">Partir sólido</button>
-        </div>
-        <div class="row" id="print-pieces" hidden>
-          <a class="btn small" id="download-piece-a">STL A</a>
-          <a class="btn small" id="download-piece-b">STL B</a>
-          <a class="btn small" id="download-pieces-3mf">3MF de las piezas</a>
-          <button class="btn small" id="send-split" type="button">Enviar piezas a la familia</button>
-        </div>
-      </section>
-      <section class="card" id="asset-card" hidden>
-        <h2>Asset de juego</h2>
-        <div class="row" id="asset-files"></div>
-      </section>
-      <section class="card">
-        <h2>Piezas <small id="piece-count"></small></h2>
-        <div id="piece-list" class="mats"></div>
-      </section>
-      <section class="card" id="director-card" hidden>
-        <h2>Dirección del modelo <small id="director-model"></small></h2>
-        <div id="director-log" class="dlog"></div>
+        <h2>Zonas<button class="h-btn h-btn-s der" id="zone-new" type="button">Nueva zona</button></h2>
+        <div id="zone-list"></div>
       </section>
       <section class="card">
         <h2>Materiales <small id="mat-count"></small></h2>
-        <div class="bulk">
-          <select id="bulk-recipe" class="input" aria-label="Receta para todos">
-            <option value="">Receta para todos…</option><option value="auto">Automática</option><option value="normal">Mapa de normales</option>
+        <div class="bulk" id="bulk">
+          <select id="bulk-recipe" class="h-campo" aria-label="Receta para todos">
+            <option value="">Receta para todos</option><option value="auto">Automática</option><option value="normal">Mapa de normales</option>
             <option value="relief">Relieve</option><option value="lines">Solo líneas</option><option value="steps">Escalones</option><option value="flat">Liso</option><option value="crown">Copa con volumen</option>
           </select>
-          <input type="number" id="bulk-depth" class="input" min="0" max="20" step="0.1" placeholder="mm" aria-label="Profundidad para todos" title="Profundidad para todos (mm)">
+          <input type="number" id="bulk-depth" class="h-campo" min="0" max="20" step="0.1" placeholder="mm" aria-label="Profundidad para todos (mm)" title="Profundidad para todos (mm)">
         </div>
         <div id="mat-list" class="mats"></div>
       </section>
-    </aside>
-  </main>
+      <section class="card" id="director-card" hidden>
+        <h2>Lo que decidió la IA <small id="director-model"></small></h2>
+        <div id="director-log" class="dlog"></div>
+      </section>
+    </div>
+    <div class="hoja" data-pane="pieces" hidden>
+      <section class="card">
+        <h2>Tipos de pieza <small id="piece-count"></small></h2>
+        <div id="piece-list" class="mats"></div>
+      </section>
+    </div>
+    <div class="hoja" data-pane="print" hidden>
+      <section class="card">
+        <label class="field"><span>Lado mayor (mm)</span><input type="number" id="s-size" class="h-campo" min="10" max="2000" step="5"></label>
+        <label class="field"><span>Detalle más fino (mm)</span><input type="number" id="s-edge" class="h-campo" min="0.05" max="5" step="0.05"></label>
+        <label class="field"><span>Presupuesto de triángulos</span>
+          <select id="s-faces" class="h-campo">
+            <option value="1000000">1 millón</option><option value="2000000">2 millones</option><option value="4000000">4 millones</option>
+            <option value="8000000">8 millones</option><option value="16000000">16 millones</option><option value="30000000">30 millones</option>
+          </select></label>
+        <label class="check"><input type="checkbox" class="h-cas" id="s-ground"><span>Suelo macizo hasta la base</span></label>
+        <label class="field"><span>Grosor bajo el suelo (mm)</span><input type="number" id="s-base" class="h-campo" min="0" max="100" step="0.5"></label>
+        <label class="check"><input type="checkbox" class="h-cas" id="close-fill-interior" checked><span>Rellenar cavidades al cerrar</span></label>
+      </section>
+      <section class="card">
+        <h2>Peana</h2>
+        <label class="field"><span>Forma</span>
+          <select id="s-plinth" class="h-campo"><option value="none">Sin peana</option><option value="rect">Rectangular</option><option value="round">Redonda</option></select></label>
+        <div id="plinth-detail" hidden>
+          <label class="field"><span>Nombre grabado</span><input id="s-plinth-name" class="h-campo" maxlength="60"></label>
+          <label class="field"><span>Diámetro del alojamiento (mm)</span><input id="s-plinth-socket" class="h-campo" type="number" min="0" max="120" step="0.1"></label>
+          <label class="field"><span>Profundidad del alojamiento (mm)</span><input id="s-plinth-depth" class="h-campo" type="number" min="0.4" max="10" step="0.1"></label>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Peso</h2>
+        <label class="field"><span>Filamento</span><select id="w-filament" class="h-campo"></select></label>
+        <label class="field"><span>Relleno (%)</span><input type="number" id="w-infill" class="h-campo" min="0" max="100" step="5"></label>
+        <label class="field"><span>Paredes</span><input type="number" id="w-walls" class="h-campo" min="0" max="20" step="1"></label>
+      </section>
+    </div>
+    <div class="hoja" data-pane="results" hidden>
+      <section class="card paso" data-step="sculpt"><h2>Esculpido <small id="is-sculpt"></small></h2>
+        <div class="row"><button class="h-btn" id="btn-direct" title="El modelo de lenguaje mira cada material, decide cómo esculpirlo, mira la prueba y la rehace">Esculpir con IA</button></div></section>
+      <section class="card paso" data-step="closed"><h2>Sólido cerrado <small id="is-closed"></small></h2>
+        <div class="row"><button class="h-btn" id="btn-close" title="Fundir todo en un único sólido estanco con Blender">Cerrar malla</button><button class="h-btn" id="btn-split" type="button">Partir sólido</button></div></section>
+      <section class="card" id="print-card" tabindex="-1" hidden>
+        <h2>Archivos de impresión</h2>
+        <div class="row"><a class="h-btn" id="download-color-3mf">3MF con materiales</a></div>
+        <div class="row" id="print-pieces" hidden>
+          <a class="h-btn" id="download-piece-a">STL A</a>
+          <a class="h-btn" id="download-piece-b">STL B</a>
+          <a class="h-btn" id="download-pieces-3mf">3MF de las piezas</a>
+          <button class="h-btn" id="send-split" type="button">Enviar piezas a la familia</button>
+        </div>
+      </section>
+      <section class="card paso" data-step="remodel"><h2>Remodelado <small id="is-remodel"></small></h2>
+        <div class="row"><button class="h-btn" id="btn-remodel" title="Rehacer el modelo pieza a pieza en Blender con quads limpios, usando el original como referencia">Remodelar</button>
+          <button class="h-btn" id="btn-remodel-ai" title="El modelo de lenguaje decide qué es cada pieza, mira la construcción y la corrige">Remodelar con IA</button></div></section>
+      <section class="card paso" data-step="asset"><h2>Asset de juego <small id="is-asset"></small></h2>
+        <div class="row"><button class="h-btn" id="btn-asset" title="Malla ligera, UV, mapas de normales y oclusión, glTF y FBX">Preparar asset</button></div>
+        <div id="asset-card" hidden><div class="row" id="asset-files"></div></div></section>
+      <section class="card">
+        <h2>Lo que se ve</h2>
+        <div class="result-details" id="resultbar"></div>
+        <div class="row">
+          <button class="h-btn" id="inspect-mesh" type="button" hidden>Inspeccionar malla</button>
+          <button class="h-btn" id="compare-project" type="button">Comparar</button>
+          <button class="h-btn" id="create-variant" type="button">Crear variante</button>
+        </div>
+      </section>
+    </div>
+    <div class="hoja" data-pane="family" hidden>
+      <section class="card">
+        <div class="row">
+          <button class="h-btn" id="send-result" type="button" hidden>Enviar a la familia</button>
+          <button class="h-btn" id="publish-memory" type="button">Publicar en la memoria central</button>
+          <button class="h-btn h-btn-0" id="copy-project-address" type="button">Copiar dirección</button>
+          <button class="h-btn h-btn-0" id="copy-result-address" type="button" hidden>Copiar dirección del resultado</button>
+        </div>
+        <p id="publish-memory-status" class="nota" role="status"></p>
+        <div class="row" id="sent-results"></div>
+        <p class="nota" id="scan-source" hidden></p>
+      </section>
+      <section id="related-card" tabindex="-1" hidden><hoard-related id="related" limit="6"></hoard-related></section>
+    </div>
+  </aside>
+
+  <footer class="h-estado h-barra h-abajo"><span id="view-info" class="num"></span><span class="h-crece"></span><span id="state-line"></span></footer>
+</div>
   <div id="arrival-status" class="sr-only" role="status" aria-atomic="true"></div>
   <div id="toasts" class="toasts"></div>
   <script type="module" src="/api/family/related.js"></script>

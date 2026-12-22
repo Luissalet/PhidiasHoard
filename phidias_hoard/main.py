@@ -12,13 +12,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import APP_ID, SERVICE, __version__, family_related
+from . import APP_ID, SERVICE, __version__, family_materials, family_related, relief
+from .agent_tools import TOOLS, call_tool, uncapped
 from .api import ROUTERS
-from .api.agent import route_link_health
-from .api.agent import SHELF
+from .api.agent import SHELF, make_router, route_link_health
 from .config import Config
 from .errors import PhidiasError
-from .hoard_link import family
+from .hoard_link import fam_proposals, family
 from .hoard_link.agentkit import format_issues, issues_of
 from .hoard_link.guard import install_guard
 from .hoard_link.service import health_router, install_error_handlers, install_pwa, install_spa
@@ -33,6 +33,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         svc = services or Services(config)
+        svc.proposals = proposals
         app.state.services = svc
         svc.start()
         threading.Thread(target=SHELF.refresh, kwargs={"force": True}, daemon=True, name="phidias-skills").start()
@@ -44,6 +45,12 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     app = FastAPI(title="Phidias's Hoard", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.config = config
+
+    def run(svc: Services, name: str, arguments: dict):
+        with uncapped():
+            return call_tool(svc, name, arguments)
+
+    proposals = relief.proposals(config.data_dir, lambda: app.state.services, TOOLS, run)
     SHELF._data_dir = config.data_dir
     family.configure(APP_ID, str(config.data_dir), token_file=str(config.token_path))
     app.middleware("http")(route_link_health)
@@ -63,8 +70,10 @@ def create_app(config: Config | None = None, services: Services | None = None) -
         return JSONResponse({"error": str(exc), "code": "invalid"}, status_code=400)
 
     app.include_router(health_router(SERVICE, __version__, extra=lambda: _health(app)))
-    for router in ROUTERS:
+    for router in (*ROUTERS, make_router(proposals)):
         app.include_router(router)
+    fam_proposals.install_fastapi(app, proposals)
+    family_materials.install(app, lambda: app.state.services)
     family_related.install(app)         # project addresses: "Related across the family" on the open project
     install_pwa(app, name="Phidias's Hoard", short_name="Phidias", theme="#1a1916", background="#1a1916", cache="phidias-hoard-assets",
                 lang="es", static_dir=STATIC_DIR, version=__version__)

@@ -43,13 +43,14 @@ def read_polygons(path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 def render(P: np.ndarray, F: np.ndarray, *, yaw: float = 35, pitch: float = 30, size: int = 900, region=None,
-           seed: int = 3, edges: Optional[np.ndarray] = None) -> Image.Image:
-    """``region`` = (cx, cy, cz, radius) in model millimetres zooms on a detail."""
+           seed: int = 3, edges: Optional[np.ndarray] = None, tint: Optional[np.ndarray] = None) -> Image.Image:
+    """``region`` = (cx, cy, cz, radius) in model millimetres zooms on a detail. ``tint`` is a colour per triangle."""
     R = _camera(yaw, pitch)
     if region is not None:
         c, rad = np.asarray(region[:3], float), float(region[3])
         near = np.linalg.norm(P[F].mean(axis=1) - c, axis=1) < rad * 1.6
-        F = F[near] if near.any() else F
+        if near.any():
+            F, tint = F[near], None if tint is None else tint[near]
     Q = P @ R.T
     a, b, c3 = Q[F[:, 0]], Q[F[:, 1]], Q[F[:, 2]]
     if region is not None:
@@ -97,6 +98,15 @@ def render(P: np.ndarray, F: np.ndarray, *, yaw: float = 35, pitch: float = 30, 
     cavity = d - ndimage.gaussian_filter(d, 2.5)
     shade *= np.clip(1.0 + cavity / (px * 6.0), 0.55, 1.15)
     base = np.array([222, 205, 180], np.float32)
+    if tint is not None:
+        front = ok & (z >= np.where(ok, depth[np.clip(iy, 0, size - 1), np.clip(ix, 0, size - 1)], np.inf) - px * 0.5)
+        colors = np.full((size, size, 3), np.nan, np.float32)
+        colors[iy[front], ix[front]] = tint[owner[front]]
+        holes = np.isnan(colors[..., 0])
+        if holes.any() and not holes.all():
+            near = ndimage.distance_transform_edt(holes, return_distances=False, return_indices=True)
+            colors = colors[near[0], near[1]]
+        base = colors
     img = np.clip(shade[..., None] * base, 0, 255)
     img[~hit2] = (24, 22, 28)
     if edges is not None and len(edges):                   # the mesh's own edges, drawn where they are in front

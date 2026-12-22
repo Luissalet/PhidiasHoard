@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .engine import patterns, preview, recipes
+from . import relief
 from .engine import sculpt as sculpting
 
 RECIPES = ("normal", "relief", "lines", "steps", "flat", "crown", "drop")
@@ -194,9 +195,9 @@ def run(svc, pid: str, rounds: int, wish: str, say: Callable[[str, float], None]
         say(f"esculpiendo la prueba {attempt + 1}", frac)
         project = svc.store.get(pid)
         st = sculpting.SculptSettings.from_dict({**project["settings"], "max_faces": min(int(project["settings"]["max_faces"]), int(svc.settings["director_faces"]))})
-        rec = {n: sculpting.MaterialRecipe.from_dict(m) for n, m in project["materials"].items()}
+        zoned, rec = relief.scene_of(svc, project)
         inferred = svc._learned_maps(pid, scene, rec, lambda stage, _progress: say(stage, frac))
-        trial = sculpting.sculpt(scene, rec, st, lambda stage, progress: say(
+        trial = sculpting.sculpt(zoned, rec, st, lambda stage, progress: say(
             f"prueba {attempt + 1}: {stage}", frac + progress * 0.22 / max(1, rounds)), inferred=inferred)
         say(f"el modelo mira la prueba {attempt + 1}", frac + 0.25 / max(1, rounds))
         materials = project["materials"]

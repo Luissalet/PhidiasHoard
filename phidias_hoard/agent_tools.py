@@ -12,7 +12,8 @@ from pydantic import BaseModel, Field, model_validator
 from .config import DEFAULT_SETTINGS
 from .engine.preview import VIEWS
 from .family_related import export_uri, project_addresses, project_uri, publish_project, source_id, source_uri
-from . import mesh_exchange
+from . import mesh_exchange, relief
+from .engine import patterns, zones
 from .hoard_link.agentkit import Empty, Tool, ann
 from .hoard_link.agentkit import call_tool as _call_tool
 from .hoard_link.agentkit import tool_catalog as _catalog
@@ -23,6 +24,7 @@ AGENT_INSTRUCTIONS = """Phidias's Hoard turns low-poly game scenery (OBJ, DAE, G
 Two ways of working. Remodel (the main one): remodel_plan takes the model apart into pieces and says what each will be rebuilt as; remodel_set corrects it; remodel_start rebuilds everything in Blender with modelling operations (real roof tiles, posts and panels, turned spires) in clean quads, as a .blend and an OBJ; model_look with result remodel shows it with its edges. Sculpt (displacement, dense triangles): the rest of the tools.
 Flow: library_scan lists the game models in the user's folders; project_create opens one (it reads the materials and guesses a recipe for each); material_look shows a material's texture, its normal map and the height map a recipe would carve; material_set changes recipes and depths; project_set changes the print size and detail; sculpt_start sculpts in the background (job_status); model_look shows the result, alone or next to the original, from any angle or zoomed on a region; close_start fuses it into one watertight solid with Blender; result_export writes the STL in millimetres. asset_start turns the high-resolution result into a game asset (clean low-poly mesh by retopology, automatic UVs, normal and occlusion maps baked from the high mesh, glTF and FBX files) and result_export with result asset writes them.
 Recipes: normal (relief from the normal map, when there is one: the best source), relief (dark lines carved plus soft bumps from light and shade), lines (only what the texture draws darker: joints, cracks, flutes), steps (a ramp whose texture draws steps becomes real steps: flat treads and risers, as many as the texture draws or the number given in steps), flat (leave the surface as it is: water, glass, plain colours), crown (leaves drawn on flat or crossed sheets, as games draw trees and bushes: each crown becomes a closed solid with the outline of its sheets and leaf-sized bumps of depth_mm; the result says volume, whether it is closed and which crowns nothing holds up), drop (remove it: shadow planes, flames, glows, sky), auto. depth_mm is how deep the relief goes at print size (0.3-1.0 reads well on a 150 mm model). invert swaps carved and raised. enrich adds sculpted detail the texture does not hold (rock, cracks, cobble, bricks, planks, tiles, bark, ripples, flutes, carved_wood, scales, moss) at a real size in millimetres, on top of any recipe. direct_start hands the whole decision to the vision model, which sculpts, looks and redoes. cutout cuts away what the texture leaves see-through (fences, railings, leaves, tree cards) and gives the rest thickness (sheet_mm).
+Zones: zone_set takes any faces, by a point in millimetres or by side, and gives them a detail of their own or keeps them smooth, so parts without textures (STL, 3MF) can be sculpted too. relief_look shows what any recipe or zone does in seconds, with millimetres and grams, before sculpt_start.
 The ground of the scene (faces looking up with nothing below) is closed into a solid block down to a base so it prints without supports under the terrain."""
 
 RECIPE = Literal["auto", "normal", "lines", "relief", "depth", "steps", "flat", "crown", "drop"]
@@ -262,6 +264,73 @@ class AssetArgs(ProjectId):
     formats: list[Literal["glb", "fbx"]] = Field(["glb", "fbx"], min_length=1, description="glb = glTF binary with both maps inside; fbx = FBX with the normal map embedded. The maps are also written as PNG.")
 
 
+class Pick(BaseModel):
+    mode: Literal["surface", "plane", "body", "facing", "side", "all"] = Field("surface", description="surface: what is reached from the point without crossing an edge sharper than angle. plane: only the flat face. "
+                                                                               "body: the whole loose body. facing: every face looking the same way. side: a side of the model. all: everything.")
+    at: Optional[list[float]] = Field(None, min_length=3, max_length=3, description="[x, y, z] in millimetres of the print; its lowest corner is 0, 0, 0.")
+    direction: Optional[list[float]] = Field(None, min_length=3, max_length=3, description="The way out of the surface at that point, to tell the two sides of a thin wall apart.")
+    face: Optional[int] = Field(None, ge=0, description="Triangle of the original, instead of at.")
+    angle: Optional[float] = Field(None, ge=1, le=179, description="Degrees an edge may bend before the zone stops there.")
+    side: Optional[Literal["top", "bottom", "front", "back", "left", "right", "sides"]] = None
+    op: Literal["add", "remove"] = Field("add", description="remove takes those faces out of the zone.")
+
+
+class Detail(BaseModel):
+    pattern: Optional[Literal[tuple(patterns.PATTERNS)]] = Field(None, description="What is sculpted: " + ", ".join(patterns.PATTERNS))  # type: ignore[valid-type]
+    size_mm: Optional[float] = Field(None, ge=0.3, le=400, description="Size of one stone, plank or scale; with a picture, its longest side.")
+    depth_mm: Optional[float] = Field(None, ge=0, le=10)
+    way: Optional[Literal["both", "in", "out"]] = Field(None, description="in only carves, so the outside measures stay. out only raises.")
+    fade_mm: Optional[float] = Field(None, ge=0, le=30, description="Width over which it dies out at the border of the zone.")
+    turn: Optional[float] = Field(None, ge=-360, le=360, description="Degrees the drawing turns on the surface.")
+    shift: Optional[list[float]] = Field(None, min_length=2, max_length=2, description="With a picture: millimetres it moves to the right and up from the middle of the zone.")
+    invert: Optional[bool] = Field(None, description="With a picture: the background instead of the drawing.")
+
+
+class ZoneArgs(ProjectId):
+    zone: str = Field("", max_length=60, description="Id or name of a zone to change. Empty makes a new one.")
+    name: str = Field("", max_length=60, description="What it is: handle, wall, base...")
+    picks: Optional[list[Pick]] = Field(None, max_length=40, description="The faces of the zone, one pick after another. Replaces the ones it had.")
+    add: Optional[list[Pick]] = Field(None, max_length=40, description="More picks over the ones it has (op remove takes faces away).")
+    detail: Optional[Detail] = None
+    image: str = Field("", max_length=1000, description="Path of a picture to put in relief on the zone: a logo, a drawing, a height map.")
+    image_name: str = Field("", max_length=80, description="A picture the project already has, by the name its zones give.")
+    smooth: bool = Field(False, description="Leave the zone smooth, whatever its material draws: a seat, a hole, a face that has to fit.")
+
+
+class ZoneRemoveArgs(ProjectId):
+    zone: str = Field(..., min_length=1, max_length=60)
+
+
+class ReliefArgs(ProjectId):
+    proposal: str = Field("", max_length=60, description="Only what this proposal changes. By default, everything that waits.")
+    image: bool = Field(True, description="Return the picture: what rises in amber, what is carved in red.")
+    view: Literal[tuple(VIEWS)] = Field("iso")  # type: ignore[valid-type]
+    yaw: Optional[float] = Field(None, ge=-360, le=360)
+    pitch: Optional[float] = Field(None, ge=-89, le=89)
+    size: int = Field(800, ge=200, le=2000)
+    region: Optional[list[float]] = Field(None, min_length=4, max_length=4, description="[x, y, z, radius] in millimetres: zoom on that spot.")
+
+
+class DetailPartArgs(BaseModel):
+    path: str = Field(..., min_length=1, max_length=1000, description="STL, 3MF, OBJ or GLB on this PC.")
+    pattern: Literal[tuple(patterns.PATTERNS)] = Field("rock")  # type: ignore[valid-type]
+    side: Literal["all", "top", "front", "back", "left", "right", "sides"] = Field("sides", description="Where it goes. The bottom stays flat to print.")
+    size_mm: float = Field(4.0, ge=0.3, le=60)
+    depth_mm: float = Field(0.6, ge=0.05, le=10)
+    way: Literal["both", "in", "out"] = "in"
+    name: str = Field("", max_length=120)
+    source_uri: str = Field("", max_length=400, description="Family address the part comes from.")
+
+
+class ImagePartArgs(ProjectId):
+    path: str = Field(..., min_length=1, max_length=1000, description="PNG, JPEG or WebP on this PC.")
+    side: Literal["top", "front", "back", "left", "right"] = "front"
+    size_mm: float = Field(30, ge=1, le=400, description="Longest side of the picture on the part.")
+    depth_mm: float = Field(0.8, ge=0.05, le=10)
+    way: Literal["in", "out"] = "out"
+    name: str = Field("", max_length=60)
+
+
 class JobId(BaseModel):
     job_id: str = Field(..., min_length=1, max_length=64)
 
@@ -343,6 +412,41 @@ def _asset_quality(svc: Services, a: ProjectId) -> dict[str, Any]:
             "_image": _img(path.read_bytes())}
 
 
+def _zone_set(svc: Services, a: ZoneArgs) -> dict[str, Any]:
+    dump = lambda items: [p.model_dump(exclude_none=True) for p in items] if items else None
+    zone = relief.set_zone(svc, a.project_id, ident=a.zone, name=a.name, picks=dump(a.picks), add=dump(a.add),
+                           detail=a.detail.model_dump(exclude_none=True) if a.detail else None, smooth=a.smooth, image=a.image, image_name=a.image_name)
+    return {"project_id": a.project_id, "zone": zone, "zones": [{"id": z["id"], "name": z["name"]} for z in svc.store.get(a.project_id)["zones"]]}
+
+
+def _relief(svc: Services, a: ReliefArgs) -> dict[str, Any]:
+    out = relief.view(svc, a.project_id, proposal=a.proposal)
+    if a.image:
+        yaw, pitch = VIEWS.get(a.view, VIEWS["iso"])
+        out["_image"] = _img(relief.picture(svc, out["digest"], yaw=yaw if a.yaw is None else a.yaw, pitch=pitch if a.pitch is None else a.pitch,
+                                            size=a.size, region=a.region))
+    return out
+
+
+def _detail_part(svc: Services, a: DetailPartArgs) -> dict[str, Any]:
+    project = svc.create_project(a.path, name=a.name)
+    if a.source_uri:
+        record = svc.store.get(project["id"])
+        record["source"]["uri"] = a.source_uri
+        svc.store.save(record)
+    picks = [{"mode": "side", "side": a.side, "angle": 50}] if a.side != "all" else [{"mode": "all"}, {"mode": "side", "side": "bottom", "angle": 20, "op": "remove"}]
+    zone = relief.set_zone(svc, project["id"], name=patterns.LABELS[a.pattern].capitalize(), picks=picks,
+                           detail={"pattern": a.pattern, "size_mm": a.size_mm, "depth_mm": a.depth_mm, "way": a.way})
+    job = svc.start_sculpt(project["id"])
+    return {"id": project["id"], "uri": project_uri(project["id"]), "name": project["name"], "zone": zone, "job_id": job["id"], "state": job["state"]}
+
+
+def _image_part(svc: Services, a: ImagePartArgs) -> dict[str, Any]:
+    zone = relief.set_zone(svc, a.project_id, name=a.name or "Imagen", picks=[{"mode": "side", "side": a.side, "angle": 25}], image=a.path,
+                           detail={"size_mm": a.size_mm, "depth_mm": a.depth_mm, "way": a.way, "fade_mm": 0})
+    return {"id": a.project_id, "zone": zone}
+
+
 def _look(svc: Services, a: LookArgs) -> dict[str, Any]:
     data = svc.look(a.project_id, a.result, a.view, a.yaw, a.pitch, a.size, a.region, a.compare, a.wire)
     return {"project_id": a.project_id, "result": a.result, "view": a.view, "_image": _img(data)}
@@ -403,6 +507,22 @@ TOOLS: list[Tool] = [
                              synonyms="ver material, mapa de alturas"), MaterialLookArgs, ann(read_only=True), _material_look, timeout_s=300, capped=False),
     Tool("material_set", _d("Change the recipe, depth, inversion or smoothing of one or more materials.", synonyms="receta, profundidad, relieve"),
          MaterialSetArgs, ann(draft_safe=True, idempotent=True), _material_set),
+    Tool("zone_set", _d("Choose faces of the model by where they are and sculpt a detail on them, or leave them smooth.",
+                        "Works on any part, textured or not. Picks take a point in millimetres, a flat face, a loose body or a side. "
+                        "Use smooth for what has to fit. Look at it with relief_look before sculpt_start.",
+                        "zona, textura en el mango, proteger una cara, grabar un logotipo"),
+         ZoneArgs, ann(draft_safe=True, idempotent=False), _zone_set, timeout_s=120),
+    Tool("zone_remove", _d("Take a zone away. Its faces go back to what their material says.", synonyms="quitar zona"),
+         ZoneRemoveArgs, ann(draft_safe=True, idempotent=True), lambda s, a: relief.remove_zone(s, a.project_id, a.zone)),
+    Tool("relief_look", _d("See the relief before sculpting it: millimetres out and in, size, volume and grams before and after.",
+                           "With changes waiting in a proposal it shows only what they change. Takes seconds; nothing is written.",
+                           "ver el relieve, prueba rápida, cuánto pesa"),
+         ReliefArgs, ann(read_only=True), _relief, timeout_s=180, capped=False),
+    Tool("part_detail", _d("Sculpt a pattern on a part for printing in one go: opens the file, covers its sides and starts the sculpt.",
+                           "Returns the project and the job for job_status.", "poner textura de madera a una pieza, dar piedra"),
+         DetailPartArgs, ann(draft_safe=True), _detail_part, timeout_s=300),
+    Tool("image_on_part", _d("Put a picture in relief on a side of the model of a project.", synonyms="grabar un logotipo en una pieza, imagen en relieve"),
+         ImagePartArgs, ann(draft_safe=True), _image_part, timeout_s=120),
     Tool("sculpt_start", _d("Sculpt the project in the background with its current recipes and settings. Returns a job id for job_status.",
                             "Replaces the previous sculpt of the project.", "esculpir, generar alta resolución"),
          ProjectId, ann(draft_safe=True), lambda s, a: s.start_sculpt(a.project_id)),

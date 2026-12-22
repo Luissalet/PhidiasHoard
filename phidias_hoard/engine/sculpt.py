@@ -8,7 +8,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
-from . import foliage, heights, patterns, surface
+from . import foliage, heights, patterns, surface, zones
 from .meshio import Scene
 from .refine import edge_ids, refine
 
@@ -77,6 +77,8 @@ class Sculpted:
     ground: np.ndarray                    # per triangle: part of the ground surface
     scale: float                          # millimetres per model unit
     info: dict[str, Any] = field(default_factory=dict)
+    base: Optional[np.ndarray] = None     # where each point was before it was pushed, and how far it went (out is positive)
+    moved: Optional[np.ndarray] = None
 
 
 def point_normals(P: np.ndarray, F: np.ndarray) -> np.ndarray:
@@ -198,6 +200,8 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
         nz = np.abs(n0[:, 2]) / np.maximum(np.linalg.norm(n0, axis=1), 1e-12)
         ramp0 = np.isin(M, list(stairs)) & (nz > 0.15) & (nz < 0.985)
 
+    pictures = {i: heights.RangePyramid(e["heights"]) for i, e in enrich.items() if e["pattern"] == "image"}
+
     def needs(P_, F_, UV_, parent):
         mats = M0[parent]
         want = np.zeros(len(F_), bool)
@@ -213,7 +217,14 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
         want |= ramp0[parent]
         for i, e in enrich.items():                        # enough triangles to draw the pattern's features
             sel = np.nonzero(mats == i)[0]
-            if len(sel):
+            if len(sel) and e["pattern"] == "image":
+                uv = zones.picture_uv(P_[F_[sel]].reshape(-1, 3), e).reshape(-1, 3, 2)
+                lo, hi = uv.min(axis=1), uv.max(axis=1)
+                over = np.all((hi > 0) & (lo < 1), axis=1)
+                crosses = over & ~np.all((lo >= 0) & (hi <= 1), axis=1)
+                want[sel] |= over & (pictures[i].variation(np.clip(uv, 1e-6, 1 - 1e-6)) * e["depth_mm"] > settings.tolerance_mm)
+                want[sel] |= crosses
+            elif len(sel):
                 f = F_[sel]
                 longest = np.maximum.reduce([np.linalg.norm(P_[f[:, k]] - P_[f[:, (k + 1) % 3]], axis=1) for k in range(3)])
                 want[sel] |= longest > max(e["size_mm"] / 5.0, 1e-6)
@@ -265,10 +276,23 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
             pts = np.unique(idx)
             extra = np.zeros(len(P))
             name = e["pattern"]
-            if name in patterns.ORIENTED:
-                height = patterns.oriented(name, P[pts], np.searchsorted(pts, F[sel]), normals[pts], e["size_mm"])
+            if name == "image":
+                uv = zones.picture_uv(P[pts], e)
+                inside = np.all((uv >= 0) & (uv <= 1), axis=1)
+                height = np.where(inside, heights.sample(e["heights"], np.clip(uv, 1e-6, 1 - 1e-6)), 0.0)
+                if e["way"] == "in":                       # a picture is 0..1: black stays, white is cut or raised
+                    height = -height
             else:
-                height = patterns.triplanar(name, P[pts], normals[pts], e["size_mm"])
+                if name in patterns.ORIENTED and not e.get("turn"):
+                    height = patterns.oriented(name, P[pts], np.searchsorted(pts, F[sel]), normals[pts], e["size_mm"])
+                else:
+                    height = patterns.triplanar(name, P[pts], normals[pts], e["size_mm"], e.get("turn", 0.0))
+                if e.get("way") == "in":
+                    height = (height - 1) / 2
+                elif e.get("way") == "out":
+                    height = (height + 1) / 2
+            if e.get("fade_mm", 0) > 0:                    # it dies out at the border, so what is next to it does not move
+                height = height * _fade(P, F, sel, pts, e["fade_mm"])
             extra[pts] = height * e["depth_mm"]
             disp_sum += np.bincount(idx, weights=extra[idx], minlength=len(P))
         if i in slopes:
@@ -288,6 +312,7 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
         disp_sum += np.bincount(idx, weights=val, minlength=len(P))
         disp_n += np.bincount(idx, minlength=len(P))
     disp = disp_sum / np.maximum(disp_n, 1)
+    base = P
     P = P + normals * disp[:, None]
     stair_faces = 0
     if stairs:
@@ -352,7 +377,22 @@ def sculpt(scene: Scene, recipes: dict[str, MaterialRecipe], settings: SculptSet
                  "size_mm": [round(float(v), 2) for v in (P.max(0) - P.min(0))] if len(P) else [0, 0, 0],
                  "ground_triangles": int(ground.sum()), "sheet_triangles": sheets, "stair_triangles": stair_faces, "enriched_materials": len(enrich),
                  "max_relief_mm": round(float(np.abs(disp).max()), 3) if len(disp) else 0.0})
-    return Sculpted(P, F, M, ground, scale, info)
+    added = len(P) - len(base)                             # sheets and crowns bring points of their own
+    return Sculpted(P, F, M, ground, scale, info, np.concatenate([base, P[len(base):]]) if added else base,
+                    np.concatenate([disp, np.zeros(added)]) if added else disp)
+
+
+def _fade(P: np.ndarray, F: np.ndarray, sel: np.ndarray, pts: np.ndarray, width: float) -> np.ndarray:
+    """0 at the border of a set of triangles, 1 from ``width`` millimetres inwards."""
+    from scipy.spatial import cKDTree
+
+    outside = np.ones(len(F), bool)
+    outside[sel] = False
+    rim = np.intersect1d(pts, np.unique(F[outside]), assume_unique=True)
+    if not len(rim):
+        return np.ones(len(pts))
+    t = np.clip(cKDTree(P[rim]).query(P[pts])[0] / width, 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 def _offset_solid(P: np.ndarray, G: np.ndarray, offset: np.ndarray, z_flat: Optional[float] = None) -> tuple[np.ndarray, np.ndarray]:
@@ -429,8 +469,9 @@ def plinth(s: Sculpted, kind: str, margin: float, base_mm: float, thickness: flo
     return pts, tris.astype(np.int32)
 
 
-def assemble(s: Sculpted, settings: SculptSettings, *, plate=None) -> tuple[np.ndarray, np.ndarray]:
-    """The printable mesh: sculpted surface, ground block and plinth, in millimetres with the base at z = 0."""
+def assemble(s: Sculpted, settings: SculptSettings, *, plate=None, moved: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """The printable mesh: sculpted surface, ground block and plinth, in millimetres with the base at z = 0 (or where the
+    sculpt left it, without ``moved``)."""
     pts, tris = [s.P], [s.F]
     n = len(s.P)
     if settings.ground:
@@ -442,7 +483,7 @@ def assemble(s: Sculpted, settings: SculptSettings, *, plate=None) -> tuple[np.n
         pts.append(pp); tris.append(pt + n)
     P = np.concatenate(pts)
     F = np.concatenate(tris).astype(np.int32)
-    if len(P):
+    if len(P) and moved:
         P = P - np.array([P[:, 0].min(), P[:, 1].min(), P[:, 2].min()])
     return P, F
 
