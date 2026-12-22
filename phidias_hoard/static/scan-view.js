@@ -111,10 +111,22 @@ export function createView(host, marks) {
     dirty = true;
   }
   function look(name) {
-    const d = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / camera.aspect : 1.12);
+    const way = new THREE.Vector3(...ANGLES[name]).normalize(), at = new THREE.Vector3();
+    let d = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.12 / camera.aspect : 1.12);
     controls.target.copy(centre);
-    camera.position.copy(centre).add(new THREE.Vector3(...ANGLES[name]).normalize().multiplyScalar(d));
     camera.near = radius / 200; camera.far = radius * 60; camera.updateProjectionMatrix();
+    // As close as the piece and its measures allow: its box takes up to 86 % of the height or 78 % of the width
+    for (let turn = 0; turn < 4; turn++) {
+      camera.position.copy(centre).addScaledVector(way, d); camera.lookAt(centre); camera.updateMatrixWorld();
+      let most = 0;
+      for (let k = 0; k < 8; k++) {
+        at.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(camera);
+        most = Math.max(most, Math.abs(at.y) / 0.86, Math.abs(at.x) / 0.78);
+      }
+      if (!(most > 0)) break;
+      d = Math.max(d * most, radius * 1.2);
+    }
+    camera.position.copy(centre).addScaledVector(way, d);
     controls.update(); dirty = true;
   }
 
@@ -146,7 +158,7 @@ export function createView(host, marks) {
         const s = place(p), e = place(q);
         if (Math.hypot(s[0] - e[0], s[1] - e[1]) < 34) continue;
         put('line', { x1: s[0], y1: s[1], x2: e[0], y2: e[1] });
-        put('text', { x: (s[0] + e[0]) / 2, y: (s[1] + e[1]) / 2 + 4 }, number(v));
+        put('text', { x: (s[0] + e[0]) / 2, y: (s[1] + e[1]) / 2 + 4 }, `${number(v)} mm`);
       }
     }
     if (ruler.length === 2) { const [s, e] = ruler.map(place); put('line', { class: 'regla', x1: s[0], y1: s[1], x2: e[0], y2: e[1] }); }

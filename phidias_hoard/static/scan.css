@@ -63,8 +63,15 @@
   .h-app[data-ve=lateral] > .h-centro, .h-app[data-ve=inspector] > .h-centro { display: none; }
   .estrecho:not([hidden]) { display: inline-flex; }
   .h-btn, .h-seg { height: 40px; } .h-btn-s { height: 40px; min-width: 40px; }
+  .h-app > .h-barra { padding: 0 6px; gap: 2px; }
+  .h-app > .h-barra > :is(.h-canal, b) { display: none; }
+  .h-app > .h-barra > nav { flex: 0 1 auto; margin: 0 auto; } .h-app > .h-barra > .h-crece { display: none; }
+  .h-app > .h-barra > nav button { padding: 0 9px; }
   .h-herr { flex-wrap: wrap; height: auto; padding: 6px 8px; gap: 6px; }
   #tools .h-crece { display: none; }
+  /* What is on screen and the way on, in one line; the tools of the view, in the next */
+  #modes { flex: 1 1 calc(100% - 110px); } #modes button { flex: 1 0 auto; padding: 0 6px; white-space: nowrap; } #sculpt { order: 1; }
+  #paint, #measure { order: 2; } #download { order: 3; margin-left: auto; }
   .paso > .cab { min-height: 44px; } #list .h-fila { height: 54px; }
   .h-app .h-inspector { width: auto; }
   .trabajo .h-prog { width: 60px; }
