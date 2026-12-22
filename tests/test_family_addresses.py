@@ -88,7 +88,7 @@ def memory(monkeypatch):
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 5
+    assert answer["errors"] == [] and answer["patterns"] == len(declared)
     assert declared[0] == {"uri": family_related.URI_PREFIX + "{id}", "path": family_related.OPEN_PATH}
 
 

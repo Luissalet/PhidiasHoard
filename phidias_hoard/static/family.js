@@ -43,28 +43,6 @@ export function linkText(root) {
 }
 
 export function followRelated(box) {
-  const panel = $('related-card');
-  const opener = enhance(panel, { lang, describe: false });
-  // The installed related element delegates this event after resolving the item.
-  box.addEventListener('hoard-related-open', (event) => {
-    event.preventDefault();
-    const item = event.detail.item;
-    const link = [...box.shadowRoot.querySelectorAll('a[data-uri]')].find((a) => a.dataset.uri === item.uri);
-    if (!link) return;
-    if (item.locator) link.setAttribute('data-hoard-locator', item.locator);
-    link.setAttribute('data-hoard-uri', item.uri);
-    opener.open(link);
-  });
-  const openTab = (event) => {
-    const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement && node.dataset.uri);
-    if (!link || !(event.button === 1 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    link.setAttribute('data-hoard-uri', link.dataset.uri);
-    opener.open(link, { tab: true });
-  };
-  box.addEventListener('click', openTab, true);
-  box.addEventListener('auxclick', openTab, true);
   box.addEventListener('hoard-related-state', (event) => {
     const links = event.detail.state === 'ready' ? box.shadowRoot.querySelectorAll('a[data-uri]').length : 0;
     $('jump-related').textContent = links ? `${t('Familia')} (${links})` : t('Familia');
