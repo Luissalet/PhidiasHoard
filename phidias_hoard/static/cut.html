@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es" data-hoard-app="phidias" data-hoard-copilot-position="left">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#212120">
+  <title>Cortar para imprimir, Phidias</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/api/family/theme.css">
+  <link rel="stylesheet" href="/hoard-theme.css">
+  <link rel="stylesheet" href="/bench-theme.css">
+  <link rel="stylesheet" href="/cut.css">
+  <script src="/theme.js"></script>
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+</head>
+<body class="h">
+  <div class="h-app" id="app">
+    <header class="h-barra h-arriba">
+      <button class="h-btn h-btn-0 cut-phone" id="go-list" type="button"></button>
+      <i class="h-canal cut-desk"></i><b class="cut-desk">Phidias</b>
+      <nav class="h-seg cut-desk" id="areas"></nav>
+      <button class="h-btn h-btn-0 cut-name" id="name" type="button" hidden></button>
+      <span class="h-crece"></span>
+      <button class="h-btn h-btn-0 h-btn-i" id="undo" type="button" disabled></button>
+      <button class="h-btn h-btn-0 h-btn-i" id="redo" type="button" disabled></button>
+      <button class="h-btn cut-desk" id="export" type="button" aria-haspopup="menu" disabled></button>
+      <button class="h-btn h-btn-0 cut-phone" id="go-side" type="button"></button>
+      <button class="h-btn h-btn-1" id="make" type="button" disabled></button>
+    </header>
+    <aside class="h-lateral h-panel" id="list" aria-label="Figuras"></aside>
+    <main class="h-centro">
+      <div class="h-herr" id="tools"></div>
+      <div class="h-aviso" id="stale" hidden></div>
+      <div class="cut-view" id="view">
+        <div class="h-vacio" id="empty" hidden></div>
+        <div class="cut-hint h-suelto" id="hint" hidden></div>
+        <div class="cut-eyes h-suelto" id="eyes" role="toolbar" hidden></div>
+        <div class="cut-job h-suelto" id="job" role="status" hidden></div>
+        <div class="cut-drop" id="drop" hidden></div>
+      </div>
+    </main>
+    <aside class="h-inspector h-panel" id="side" aria-label="Cortes">
+      <div class="h-tabs" role="tablist" id="tabs"></div>
+      <div class="h-rueda" id="pane"></div>
+    </aside>
+    <footer class="h-estado h-barra h-abajo" id="state" role="status"></footer>
+  </div>
+  <div class="cut-toasts" id="toasts"></div>
+  <input type="file" id="file" accept=".stl,.3mf,.obj,.ply,.glb,.gltf,.dae" hidden>
+  <script type="module" src="/cut.js"></script>
+</body>
+</html>

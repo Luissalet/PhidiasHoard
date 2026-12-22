@@ -1,0 +1,80 @@
+:root { --pieza: #d3d0c8; --quita: var(--hoard-peligro); --pone: var(--hoard-acento); --nuevo: #7fb4d8; }
+.h-app { --hoard-izq: 232px; --hoard-der: 318px; }
+.h-app[data-solo] { grid-template-columns: var(--hoard-izq) 1fr; }
+[hidden] { display: none !important; }
+.estrecho { display: none; }
+.trabajo { display: flex; align-items: center; gap: 10px; }
+.trabajo .h-prog { width: 120px; }
+.abrir { padding: 8px; flex: none; }
+.abrir .h-btn { width: 100%; }
+#list { padding: 0 6px 8px; }
+#list .h-fila { height: 46px; }
+#list .h-fila span { line-height: 17px; }
+#list .h-fila span small { display: block; font-size: var(--hoard-f0); color: var(--hoard-tinta-3); overflow: hidden; text-overflow: ellipsis; }
+#list img, #list .hueco { width: 38px; height: 38px; border-radius: 2px; object-fit: cover; background: var(--hoard-pozo); flex: none; }
+.vista { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--hoard-base); }
+.vista > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.vista[data-apunta] > canvas { cursor: crosshair; }
+.vista.encima { box-shadow: inset 0 0 0 2px var(--hoard-acento); }
+.cotas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cotas line { stroke: var(--hoard-tinta-2); stroke-width: 1; }
+.cotas line.regla { stroke: var(--hoard-acento); stroke-width: 1.5; }
+.cotas circle { fill: var(--hoard-acento); stroke: var(--hoard-base); stroke-width: 1.5; }
+.cotas text { fill: var(--hoard-tinta); text-anchor: middle; paint-order: stroke; stroke: var(--hoard-base); stroke-width: 4px; }
+.cortina { position: absolute; top: 0; bottom: 0; width: 17px; margin-left: -8px; cursor: ew-resize; z-index: 3; touch-action: none; }
+.cortina i { position: absolute; left: 8px; top: 0; bottom: 0; width: 1px; background: var(--hoard-acento); }
+.cortina i::after { content: ""; position: absolute; top: 50%; left: -4px; width: 9px; height: 30px; margin-top: -15px; border-radius: 3px; background: var(--hoard-acento); }
+.cortina:focus-visible { outline: none; } .cortina:focus-visible i { width: 2px; }
+.lado { position: absolute; top: 10px; font-size: var(--hoard-f1); color: var(--hoard-tinta-2); pointer-events: none; z-index: 2; }
+.lado.izq { left: 12px; } .lado.der { right: 12px; }
+.leyenda { position: absolute; left: 12px; bottom: 12px; display: grid; grid-template-columns: auto auto; gap: 2px 8px; align-items: center; font-size: var(--hoard-f1); color: var(--hoard-tinta-2); font-variant-numeric: tabular-nums; }
+.leyenda i { width: 11px; height: 11px; border-radius: 2px; }
+.vistas { position: absolute; right: 12px; bottom: 12px; z-index: 2; }
+.medida { position: absolute; left: 12px; top: 12px; z-index: 4; padding: 10px 12px; width: 268px; display: grid; gap: 6px; border-radius: var(--hoard-r3); }
+.medida .h-pie { margin-top: 4px; }
+.vista > .h-vacio { position: absolute; inset: 0; z-index: 1; align-content: center; pointer-events: none; }
+.vista > .h-vacio .h-btn { pointer-events: auto; }
+.pasos { padding: 0 8px; }
+.paso { border-bottom: 1px solid var(--hoard-linea-suave); }
+.paso:last-child { border: 0; }
+.paso > .cab { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+.paso > .cab > button { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; border: 0; background: none; color: var(--hoard-tinta); font: inherit; text-align: left; padding: 6px 4px; cursor: pointer; border-radius: var(--hoard-r2); }
+.paso > .cab > button:hover { background: var(--hoard-pasar); }
+.paso > .cab > button[aria-expanded=true] { font-weight: 600; }
+.paso > .cab small { margin-left: auto; color: var(--hoard-tinta-3); font-size: var(--hoard-f1); font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.paso[data-off] > .cab > button { color: var(--hoard-tinta-3); }
+.paso .ajustes { padding: 0 4px 10px 27px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.paso .ajustes .h-dato { grid-template-columns: 112px minmax(0, 1fr); }
+.paso .desliza { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 8px; align-items: center; }
+.paso .desliza input { width: 100%; min-width: 0; }
+.paso .desliza output { text-align: right; font-variant-numeric: tabular-nums; color: var(--hoard-tinta-2); }
+.mm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.mm span { color: var(--hoard-tinta-3); }
+.paso .cuenta { color: var(--hoard-tinta-2); padding: 2px 0; }
+.ficha { padding: 10px 12px 4px; border-top: 1px solid var(--hoard-linea); margin-top: 6px; }
+.ficha .h-dato { min-height: 25px; }
+.toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 90; }
+#status span + span { margin-left: 14px; }
+@media (max-width: 1100px) { .h-app { --hoard-der: 280px; } }
+@media (max-width: 760px) {
+  .h-app, .h-app[data-solo] { grid-template-columns: 1fr; }
+  .h-app > .h-lateral, .h-app > .h-inspector, .h-app > .h-centro { grid-column: 1; }
+  .h-app:not([data-ve=lateral]) > .h-lateral, .h-app:not([data-ve=inspector]) > .h-inspector { display: none; }
+  .h-app[data-ve=lateral] > .h-centro, .h-app[data-ve=inspector] > .h-centro { display: none; }
+  .estrecho:not([hidden]) { display: inline-flex; }
+  .h-btn, .h-seg { height: 40px; } .h-btn-s { height: 40px; min-width: 40px; }
+  .h-app > .h-barra { padding: 0 6px; gap: 2px; }
+  .h-app > .h-barra > :is(.h-canal, b) { display: none; }
+  .h-app > .h-barra > nav { flex: 0 1 auto; margin: 0 auto; } .h-app > .h-barra > .h-crece { display: none; }
+  .h-app > .h-barra > nav button { padding: 0 9px; }
+  .h-herr { flex-wrap: wrap; height: auto; padding: 6px 8px; gap: 6px; }
+  #tools .h-crece { display: none; }
+  /* What is on screen and the way on, in one line; the tools of the view, in the next */
+  #modes { flex: 1 1 calc(100% - 110px); } #modes button { flex: 1 0 auto; padding: 0 6px; white-space: nowrap; } #sculpt { order: 1; }
+  #paint, #measure { order: 2; } #download { order: 3; margin-left: auto; }
+  .paso > .cab { min-height: 44px; } #list .h-fila { height: 54px; }
+  .h-app .h-inspector { width: auto; }
+  .trabajo .h-prog { width: 60px; }
+  .medida { right: 12px; width: auto; }
+  .vistas { right: auto; left: 12px; }
+}
