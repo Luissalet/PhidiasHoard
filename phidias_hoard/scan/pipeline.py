@@ -14,6 +14,7 @@ from typing import Any, Callable
 import numpy as np
 from scipy.spatial import cKDTree
 
+from ..hoard_link.atomic import replace_with_retry
 from . import geom, steps, surface
 
 VERSION = 1
@@ -154,7 +155,7 @@ class Chain:
     def save(self, name: str, stage: Stage) -> None:
         temp = self._file(name + ".part")
         np.savez(temp, P=stage.P, F=stage.F.astype(np.int32), meta=_pack({"key": stage.key, "ctx": stage.ctx, "report": stage.report}))
-        temp.replace(self._file(name))
+        replace_with_retry(temp, self._file(name))
         old = sorted((f for f in self.folder.glob("*.npz") if not f.name.startswith("scan")), key=lambda f: -f.stat().st_mtime)
         for f in old[self.keep:]:
             f.unlink(missing_ok=True)

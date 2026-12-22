@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ..hoard_link.atomic import replace_with_retry
 from ..engine import export, three_mf
 from . import geom
 
@@ -87,5 +88,5 @@ def write(path: Path, kind: str, P, F, C, name: str, extras: dict) -> Path:
         three_mf.write(temp, [(name, P, F, None)], [(name, (205, 197, 182))])
     else:
         raise ValueError(f"unknown format: {kind}")
-    temp.replace(path)
+    replace_with_retry(temp, path)
     return path
