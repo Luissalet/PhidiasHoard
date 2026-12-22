@@ -183,14 +183,11 @@ def test_split_creates_mating_watertight_parts_and_a_3mf(tmp_path):
 
     from phidias_hoard.engine import finish, print_split
 
-    blender = finish.find_blender()
-    if not blender:
-        pytest.skip("Blender is not installed")
     pts = np.array([[0, 0, 0], [30, 0, 0], [30, 20, 0], [0, 20, 0], [0, 0, 12], [30, 0, 12], [30, 20, 12], [0, 20, 12]], dtype=float)
     faces = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4],
                       [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]], dtype=np.int32)
     spec = {"axis": "x", "position_mm": None, "pins": 2, "diameter_mm": 4, "depth_mm": 3, "clearance_mm": 0.25}
-    result = print_split.create(pts, faces, spec, tmp_path, blender)
+    result = print_split.create(pts, faces, spec, tmp_path)
     assert result["position_mm"] == 15
     a, fa = finish.read_stl(tmp_path / "piece-a.stl")
     b, fb = finish.read_stl(tmp_path / "piece-b.stl")
@@ -200,6 +197,20 @@ def test_split_creates_mating_watertight_parts_and_a_3mf(tmp_path):
     with zipfile.ZipFile(tmp_path / "pieces.3mf") as package:
         model = ET.fromstring(package.read("3D/3dmodel.model"))
     assert model.attrib["unit"] == "millimeter" and len(model.findall(".//{*}item")) == 2
+
+
+def test_split_places_the_pegs_where_the_part_has_room(tmp_path):
+    from phidias_hoard.cut.solid import kernel, unpack
+    from phidias_hoard.engine import print_split
+
+    M = kernel().Manifold                                     # a knob: a ball on a thin neck, bumpy as a sculpted one
+    ball = M.sphere(14, 96).warp_batch(lambda p: p * (1 + 0.03 * np.sin(p[:, :1] * 3) * np.cos(p[:, 2:] * 3)))
+    knob = unpack(ball + M.cylinder(20, 5, 5, 48).translate((0, 0, -26)))
+    spec = {"axis": "z", "position_mm": None, "pins": 2, "diameter_mm": 4, "depth_mm": 3, "clearance_mm": 0.25}
+    result = print_split.create(knob["P"], knob["F"], spec, tmp_path)
+    assert min(result["triangles"]) > 100 and result["size_mm"][0][2] > 10
+    with pytest.raises(ValueError, match="material"):         # the neck is 10 mm across: two pegs of 6 do not fit
+        print_split.create(knob["P"], knob["F"], {**spec, "position_mm": 5, "diameter_mm": 6}, tmp_path)
 
 
 def write_wall(tmp_path, with_shadow=True):

@@ -944,8 +944,6 @@ class Services:
         project = self.store.get(pid)
         if not project.get("results", {}).get("closed", {}).get("watertight"):
             raise PhidiasError("invalid", "Primero cierra la malla para obtener un sólido estanco.")
-        if not finish.find_blender(self.settings["blender"]):
-            raise PhidiasError("unavailable", "Hace falta Blender para partir la malla.")
         return self._enqueue("split", pid, spec)
 
     def start_asset(self, pid: str, spec: dict[str, Any]) -> dict[str, Any]:
@@ -1026,8 +1024,6 @@ class Services:
     def _do_split(self, pid: str, say, spec: dict[str, Any]) -> dict[str, Any]:
         project = self.store.get(pid)
         blender = finish.find_blender(self.settings["blender"])
-        if not blender:
-            raise PhidiasError("unavailable", "Hace falta Blender para partir la malla.")
         P, F = self.mesh(pid, "closed")
         pdir = self.store.dir(pid)
         with tempfile.TemporaryDirectory(prefix="split-", dir=pdir) as temp:

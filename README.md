@@ -117,8 +117,8 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 - **STL** in millimetres with the base at z = 0. Download it or save it in the export folder (`export_dir` in
   `settings_set`). The default is `Phidias` next to the source for local files and `exports/` under the data
   directory for Hub pose handoffs.
-- **Print files**: the studio downloads a 3MF with the sculpt's saved face materials. Blender can split a watertight
-  solid on an X, Y or Z plane with optional mating pegs and adjustable clearance. Download both STL parts or a 3MF
+- **Print files**: the studio downloads a 3MF with the sculpt's saved face materials. A watertight solid splits in
+  seconds on an X, Y or Z plane, with optional mating pegs where there is room and adjustable clearance. Download both STL parts or a 3MF
   with the two parts laid out separately. The agent API also exports a one-colour 3MF of the closed solid.
 
 ## Connection with Faustus and Hoard Hub

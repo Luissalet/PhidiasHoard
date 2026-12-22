@@ -125,8 +125,8 @@ milímetros.
 - **STL** en milímetros con la base en z = 0. Descárgalo o guárdalo en la carpeta de exportación (`export_dir` en
   `settings_set`). Por defecto se usa `Phidias` junto al origen para archivos locales y `exports/` dentro del
   directorio de datos para relevos de pose del Hub.
-- **Archivos de impresión**: el estudio descarga un 3MF con los materiales guardados por cara del esculpido. Blender
-  puede partir un sólido estanco por un plano X, Y o Z con encajes opcionales y holgura ajustable. Descarga los dos
+- **Archivos de impresión**: el estudio descarga un 3MF con los materiales guardados por cara del esculpido. Un
+  sólido estanco se parte en segundos por un plano X, Y o Z, con encajes opcionales donde hay sitio y holgura ajustable. Descarga los dos
   STL o un 3MF con las dos piezas separadas. La API de agentes también exporta un 3MF de un color del sólido cerrado.
 
 ## Conexión con Faustus y Hoard Hub
