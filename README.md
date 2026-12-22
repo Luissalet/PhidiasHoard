@@ -97,7 +97,8 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 - **Ground block**: the faces that look up with nothing below them can be closed into a block with a solid base.
   Use Blender to engrave a name on a rectangular or round plinth and to cut a circular figure recess with the
   diameter and depth you set in millimetres.
-- **Watertight solid** (**Cerrar malla**) takes the sculpt and uses Blender in the background to thicken loose
+- **Watertight solid** (**Cerrar malla**) takes the sculpt. With no open edge, its bodies join in seconds and every
+  detail stays. Otherwise it uses Blender in the background to thicken loose
   sheets, remesh by voxels and count open edges. It fills sealed cavities by default and keeps passages that open to the outside. Turn off
   **Rellenar cavidades al cerrar** to leave the cavities. Disconnected bodies can remain separate. Use
   `close_start` with a positive `bridge_gap_mm` to join nearby bodies with 2 mm bridges and inspect the reported spans.
@@ -226,7 +227,7 @@ or specify an existing Python with Torch and Transformers in **Ajustes**. `PHIDI
   project folder so it can reopen without conversion. The original is left unchanged.
 - Texture-based relief depends on the source texture. Plain colours give no relief in the `relief` recipe, and a
   baked atlas without normal maps can give less detail than the original textures.
-- The watertight solid loses detail finer than its voxel size. Check supports and printability in the slicer.
+- A sculpt with open edges loses detail finer than the voxel size when it is closed. Check supports and printability in the slicer.
 - The game asset has no colour map: it uses a neutral grey material. The FBX embeds the normal map. The occlusion map travels in the glTF
   and as a PNG.
 - Leaves and tree cards stay sheets, with thickness when enabled.

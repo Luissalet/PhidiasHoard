@@ -187,3 +187,8 @@ def test_a_pattern_goes_on_around_a_picture(client, tmp_path):
     assert np.allclose(near[middle, 1], -1, atol=0.02)                               # the seal, flat and raised
     assert near[away, 1].max() > 0.6 and near[away, 1].min() > -0.01                 # and the rock beside it, cut
     assert sculpt.open_edges(F, len(P)) == 0
+
+
+def test_a_pick_with_a_side_already_says_it_is_one():
+    from phidias_hoard.agent_tools import Pick
+    assert Pick(side="top").mode == "side" and Pick(at=[1, 2, 3]).mode == "surface" and Pick(mode="facing", side="top", face=2).mode == "facing"

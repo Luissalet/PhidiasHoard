@@ -213,6 +213,19 @@ def test_split_places_the_pegs_where_the_part_has_room(tmp_path):
         print_split.create(knob["P"], knob["F"], {**spec, "position_mm": 5, "diameter_mm": 6}, tmp_path)
 
 
+def test_a_closed_sculpt_becomes_one_solid_without_losing_detail():
+    from phidias_hoard.cut.solid import kernel, unpack
+    from phidias_hoard.engine import finish
+
+    M = kernel().Manifold
+    one, two = unpack(M.cube((20, 20, 20))), unpack(M.sphere(8, 64).translate((20, 10, 10)))
+    P, F = np.vstack([one["P"], two["P"]]), np.vstack([one["F"], two["F"] + len(one["P"])]).astype(np.int32)
+    points, faces = finish.already_solid(P, F)               # two bodies that cross become one
+    assert S.open_edges(faces, len(points)) == 0 and points[:, 0].max() == pytest.approx(28, abs=1e-3)
+    assert finish._components(points, faces)[0] == 1
+    assert finish.already_solid(P, F[:-1]) is None           # a hole: it takes a remesh
+
+
 def write_wall(tmp_path, with_shadow=True):
     """A floor, a wall standing on it and (optionally) a shadow plane, as an OBJ with its MTL and textures."""
     brick_texture(tmp_path / "brick.png")

@@ -117,6 +117,7 @@ class SendMeshArgs(ProjectId):
 class CloseArgs(ProjectId):
     fill_interior: bool = Field(True, description="Fill sealed cavities remaining after remeshing.")
     bridge_gap_mm: float = Field(0, ge=0, le=20, description="Bridge nearby shells up to this gap in mm (0 keeps separate shells). / Une cuerpos cercanos hasta esta separación en mm (0 los deja separados).")
+    remesh: bool = Field(False, description="Rebuild the surface on a voxel grid even when the sculpt is already closed.")
 
 
 class ScanArgs(BaseModel):
@@ -129,7 +130,7 @@ class ScanArgs(BaseModel):
 
 
 class CreateArgs(BaseModel):
-    source: str = Field(..., min_length=1, max_length=1000, description="Path on this PC of a .obj, .glb, .gltf or a .zip that contains them.")
+    source: str = Field(..., min_length=1, max_length=1000, description="Path on this PC of a part or a model: .stl, .3mf, .obj, .glb, .gltf, .fbx, .blend, or a .zip that contains them.")
     inner: str = Field("", max_length=500, description="For a zip with several models: the one to open (as library_scan lists it).")
     name: str = Field("", max_length=120)
 
@@ -277,6 +278,14 @@ class Pick(BaseModel):
     angle: Optional[float] = Field(None, ge=1, le=179, description="Degrees an edge may bend before the zone stops there.")
     side: Optional[Literal["top", "bottom", "front", "back", "left", "right", "sides"]] = None
     op: Literal["add", "remove"] = Field("add", description="remove takes those faces out of the zone.")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _what_it_says(cls, value):
+        """``{"side": "top"}`` already says that it is a side."""
+        if isinstance(value, dict) and "mode" not in value and value.get("side") and value.get("at") is None and value.get("face") is None:
+            return {**value, "mode": "side"}
+        return value
 
 
 class Detail(BaseModel):
@@ -468,7 +477,7 @@ TOOLS: list[Tool] = [
                             synonyms="biblioteca, modelos de juego, dioramas"), ScanArgs, ann(read_only=True), _scan, timeout_s=120, capped=False),
     Tool("project_list", _d("List sculpting projects, newest first.", synonyms="proyectos"), Empty, ann(read_only=True),
          lambda s, a: {"projects": [_summary(p) for p in s.store.list()]}),
-    Tool("project_create", _d("Open a game model as a project: reads its geometry and materials and guesses a recipe for each material.",
+    Tool("project_create", _d("Open a part to print or a game model as a project: reads its geometry and materials and guesses a recipe for each material.",
                               "A ZIP is unpacked inside the project. FBX and .blend are converted locally to GLB with Blender; the source stays unchanged.", "nuevo proyecto, importar modelo"),
          CreateArgs, ann(draft_safe=True), lambda s, a: _addressed_project(s.create_project(a.source, a.inner, a.name)), timeout_s=300),
     Tool("print_import", "Import a static pose by piece ID or path. Importa una pose estática por ID de pieza o ruta.\n"
@@ -544,9 +553,9 @@ TOOLS: list[Tool] = [
                             "compares test sculpts with the original and the previous trial, and can request close-ups before deciding what to change. Returns a job id.",
                             "What it decided and why is kept in the project (director). Needs the vision model reachable (status.model).", "dirigir con IA, que lo decida el modelo, rehacer"),
          DirectArgs, ann(draft_safe=True), lambda s, a: s.start_direct(a.project_id, a.rounds, a.wish)),
-    Tool("close_start", _d("Fuse the sculpt into one watertight solid with Blender (thickens loose sheets, voxel remesh). Returns a job id.",
-                           "Detail finer than the voxel size (setting voxel_mm) is lost; the sculpt stays available.", "cerrar malla, estanco, manifold"),
-         CloseArgs, ann(draft_safe=True), lambda s, a: s.start_close(a.project_id, a.fill_interior, a.bridge_gap_mm)),
+    Tool("close_start", _d("Fuse the sculpt into one watertight solid. Returns a job id.",
+                           "A sculpt with no open edge keeps every detail. Otherwise Blender thickens its loose sheets and remeshes it: detail finer than voxel_mm is lost. The sculpt stays available.", "cerrar malla, estanco, manifold"),
+         CloseArgs, ann(draft_safe=True), lambda s, a: s.start_close(a.project_id, a.fill_interior, a.bridge_gap_mm, a.remesh)),
     Tool("split_start", _d("Cut the watertight solid into two printable parts. Set the plane and optional mating pegs. Returns a job id.",
                            synonyms="partir malla, dividir para imprimir, encajes"),
          SplitArgs, ann(draft_safe=True), lambda s, a: s.start_split(a.project_id, a.model_dump(exclude={"project_id"}))),

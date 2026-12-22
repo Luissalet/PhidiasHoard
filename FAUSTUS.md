@@ -111,7 +111,8 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
   budget shared evenly (longest edges first), relief from height maps or from normal maps integrated on the mesh,
   stairs, cut-outs with thickness, ground block and plinth. Result: STL in millimetres, a mesh for the 3D view, a
   picture, measures, triangle counts and open-edge count.
-- Fuse the sculpt into one watertight solid with Blender (`close_start`): thickness for loose sheets, voxel remesh,
+- Fuse the sculpt into one watertight solid (`close_start`): with no open edge its bodies join in seconds and keep every
+  detail; otherwise Blender does it, with thickness for loose sheets, voxel remesh,
   sealed cavities filled by default (`fill_interior`, `cavities_filled` in the result) and open edges counted afterwards.
 - Game asset (`asset_start`, then `job_status`): from the closed solid (else the sculpt) Blender builds a light mesh,
   unwraps it and bakes the maps. Retopology `method` `quadriflow` (clean quads, `target_faces` of them; a mesh over 400k

@@ -182,7 +182,7 @@ function drawProjects() {
     list.append(el('div', { class: 'proyecto', 'data-hoard-thing': uri, 'data-hoard-type': 'mesh/stl', 'data-hoard-title': p.name },
       el('button', { type: 'button', class: 'h-fila item', 'aria-current': state.project && p.id === state.project.id ? 'true' : null, onclick: () => openProject(p.id) },
         el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${best}.png?t=${best}`, alt: '', loading: 'lazy' }),
-        el('span', { class: 'h-crece' }, el('b', { text: p.name }), el('small', { text: best === 'before' ? `${nf.format(p.size_mm)} mm` : `${nf.format(p.size_mm)} mm, ${done.toLowerCase()}` }))),
+        el('span', { class: 'h-crece' }, el('b', { text: p.name }), el('small', { text: best === 'before' ? `${nf.format(Math.round(p.size_mm * 10) / 10)} mm` : `${nf.format(Math.round(p.size_mm * 10) / 10)} mm, ${done.toLowerCase()}` }))),
       el('button', { type: 'button', class: 'h-btn h-btn-0 h-btn-i h-btn-s fuera', 'aria-label': t('Eliminar ${name}', { name: p.name }), title: t('Eliminar'), onclick: () => removeProject(p) }, '×')));
   }
 }
@@ -1076,7 +1076,7 @@ function gestures() {
     ],
   });
   window.hoardGestures.provide?.('phidias-projects', (text) => text.trim().length < 2 && state.project ? [] : state.projects.filter((p) => p.name.toLocaleLowerCase(lang).includes(text.trim().toLocaleLowerCase(lang))).slice(0, 8)
-    .map((p) => ({ group: t('Proyectos'), title: p.name, detail: `${nf.format(p.size_mm)} mm`, icon: 'mesh', always: true, run: () => openProject(p.id) })));
+    .map((p) => ({ group: t('Proyectos'), title: p.name, detail: `${nf.format(Math.round(p.size_mm * 10) / 10)} mm`, icon: 'mesh', always: true, run: () => openProject(p.id) })));
 }
 gestures();
 document.addEventListener('hoard-gestures', gestures);

@@ -112,6 +112,21 @@ def bridge_spans(points: np.ndarray, faces: np.ndarray, max_gap: float) -> tuple
     return bridges, count
 
 
+def already_solid(P: np.ndarray, F: np.ndarray, most: int = 0) -> tuple[np.ndarray, np.ndarray] | None:
+    """The same surface as one clean solid, when no edge of it is open: overlapping bodies are joined and no detail is lost.
+    ``None`` when it takes a remesh."""
+    from ..cut.solid import available, light, to_solid, unpack
+    from .refine import edge_ids
+
+    if not len(F) or not available() or np.any(np.bincount(edge_ids(F, len(P))[1].reshape(-1)) != 2):
+        return None
+    solid = to_solid(P, F)
+    if any(note["code"] in ("holes", "rebuilt") for note in solid.notes):
+        return None
+    out = unpack(light(solid.body, most) if 0 < most < solid.body.num_tri() else solid.body)
+    return out["P"], out["F"].astype(np.int32)
+
+
 def fill_cavities(P: np.ndarray, F: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
     """Drop inward-facing closed shells left by the remesh and any islands they enclose."""
     from .sculpt import open_edges

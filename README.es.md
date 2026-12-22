@@ -104,8 +104,8 @@ milímetros.
 - **Suelo macizo**: las caras que miran hacia arriba sin nada debajo se pueden cerrar en un bloque con base maciza.
   Usa Blender para grabar un nombre en la peana rectangular o redonda y abrir un alojamiento circular para la
   figura con el diámetro y la profundidad que indiques en milímetros.
-- **Sólido cerrado** (**Cerrar malla**) parte del esculpido y usa Blender en segundo plano para dar grosor a las
-  láminas sueltas, remallar por vóxeles y contar los bordes abiertos. Rellena las cavidades selladas por defecto y conserva los pasos abiertos
+- **Sólido cerrado** (**Cerrar malla**) parte del esculpido. Si no tiene bordes abiertos, une sus cuerpos en segundos y
+  conserva todo el detalle. Si los tiene, Blender da grosor a las láminas sueltas y remalla por vóxeles. Cuenta los bordes abiertos. Rellena las cavidades selladas por defecto y conserva los pasos abiertos
   al exterior. Desmarca **Rellenar cavidades al cerrar** para dejar las cavidades. Los cuerpos desconectados pueden
   quedar separados. Usa `close_start` con un `bridge_gap_mm` positivo para unir cuerpos cercanos con puentes de 2 mm
   y comprueba las distancias indicadas en el resultado.

@@ -738,13 +738,13 @@ class Services:
     def start_sculpt(self, pid: str) -> dict[str, Any]:
         return self._enqueue("sculpt", pid)
 
-    def start_close(self, pid: str, fill_interior: bool = True, bridge_gap_mm: float = 0) -> dict[str, Any]:
+    def start_close(self, pid: str, fill_interior: bool = True, bridge_gap_mm: float = 0, remesh: bool = False) -> dict[str, Any]:
         project = self.store.get(pid)
         if "sculpt" not in project.get("results", {}):
             raise PhidiasError("invalid", "Primero hay que esculpir el proyecto.", "Lanza sculpt_start y espera a que acabe.")
-        if not finish.find_blender(self.settings["blender"]):
+        if not finish.find_blender(self.settings["blender"]) and (remesh or bridge_gap_mm or project["results"]["sculpt"].get("open_edges")):
             raise PhidiasError("unavailable", "No encuentro Blender en este equipo.", "Instálalo o indica su ruta en el ajuste blender.")
-        return self._enqueue("close", pid, {"fill_interior": fill_interior, "bridge_gap_mm": bridge_gap_mm})
+        return self._enqueue("close", pid, {"fill_interior": fill_interior, "bridge_gap_mm": bridge_gap_mm, "remesh": remesh})
 
     def _run(self) -> None:
         while True:
@@ -861,18 +861,12 @@ class Services:
         self.store.save(project)
         return info
 
-    def _do_close(self, pid: str, say, fill_interior: bool, bridge_gap_mm: float = 0) -> dict[str, Any]:
-        project = self.store.get(pid)
-        pdir = self.store.dir(pid)
+    def _remesh(self, project, pdir, P, F, say, fill_interior, bridge_gap_mm, indexed, face_budget):
+        """One solid out of open sheets and loose bodies, on a voxel grid in Blender."""
         blender = finish.find_blender(self.settings["blender"])
         if not blender:
-            raise PhidiasError("unavailable", "No encuentro Blender en este equipo.")
-        t0 = time.time()
-        say("preparando", 0.05)
-        P, F = np.load(pdir / "sculpt_P.npy"), np.load(pdir / "sculpt_F.npy")
+            raise PhidiasError("unavailable", "No encuentro Blender en este equipo.", "Instálalo o indica su ruta en el ajuste blender.")
         voxel, shell = float(self.settings["voxel_mm"]), float(self.settings["shell_mm"])
-        indexed = bool(project["source"].get("print_handoff") or bridge_gap_mm)
-        face_budget = int(project["settings"].get("max_faces", 8_000_000))
         topology = None
         bridges = None
         with tempfile.TemporaryDirectory(prefix="close-", dir=pdir) as scratch:
@@ -916,7 +910,28 @@ class Services:
                     break
             else:
                 raise PhidiasError("failed", f"Closing left topology defects. / El cierre conserva defectos de topología. {topology}")
-        CP -= CP.min(0)
+        return CP, CF, cavities, run, topology, bridges, voxel
+
+    def _do_close(self, pid: str, say, fill_interior: bool, bridge_gap_mm: float = 0, remesh: bool = False) -> dict[str, Any]:
+        project = self.store.get(pid)
+        pdir = self.store.dir(pid)
+        t0 = time.time()
+        say("preparando", 0.05)
+        P, F = np.load(pdir / "sculpt_P.npy"), np.load(pdir / "sculpt_F.npy")
+        voxel, shell = float(self.settings["voxel_mm"]), float(self.settings["shell_mm"])
+        indexed = bool(project["source"].get("print_handoff") or bridge_gap_mm)
+        face_budget = int(project["settings"].get("max_faces", 8_000_000))
+        topology = None
+        bridges = None
+        exact = None if indexed or remesh else finish.already_solid(P, F, face_budget)
+        if exact:                                            # it was closed: joining its bodies keeps every detail
+            CP, CF = exact
+            cavities, run = 0, {"log": ["exact"]}
+            if fill_interior:
+                CP, CF, cavities = finish.fill_cavities(CP, CF)
+        else:
+            CP, CF, cavities, run, topology, bridges, voxel = self._remesh(project, pdir, P, F, say, fill_interior, bridge_gap_mm, indexed, face_budget)
+        CP = CP - CP.min(0)
         size = export.write_stl(pdir / "closed.stl", CP, CF, project["name"])
         np.save(pdir / "closed_P.npy", CP.astype(np.float32))
         np.save(pdir / "closed_F.npy", CF)
@@ -924,7 +939,7 @@ class Services:
             (pdir / "closed.bin").write_bytes(export.viewer_buffers(CP, CF))
         preview.render(CP, CF, size=640).save(pdir / "closed.png")
         info = {"triangles_total": int(len(CF)), "open_edges": sculpting.open_edges(CF, len(CP)), "file_bytes": size,
-                "size_mm": [round(float(v), 2) for v in CP.max(0)], "voxel_mm": voxel, "shell_mm": shell,
+                "size_mm": [round(float(v), 2) for v in CP.max(0)], "exact": bool(exact), "voxel_mm": 0 if exact else voxel, "shell_mm": 0 if exact else shell,
                 "seconds": round(time.time() - t0, 1), "at": time.time(), "log": run["log"],
                 "fill_interior": fill_interior, "cavities_filled": cavities}
         info["watertight"] = info["open_edges"] == 0
