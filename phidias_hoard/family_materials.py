@@ -15,6 +15,7 @@ from .engine import weight
 from .errors import PhidiasError
 from .family_related import project_uri
 from .hoard_link import fam_materials as fm
+from .scan import family as scan_shelf
 
 NAMES = {"closed": ("Sólido cerrado", "Closed solid"), "sculpt": ("Esculpido", "Sculpt"), "remodel": ("Remodelado", "Remodelled"),
          "asset": ("Asset de juego", "Game asset"), "before": ("Original", "Original")}
@@ -181,12 +182,12 @@ def install(app: Any, services) -> None:
     from .cut.family import Figures
     from .cut.tools import cuts_of
 
-    home, figures = Projects(services), Figures(lambda: cuts_of(services()))
+    home, figures, scans = Projects(services), Figures(lambda: cuts_of(services())), scan_shelf.Shelf(services, fm)
 
     def whose(ref):
-        return figures if ref.kind == "cut" else home
+        return {"cut": figures, scan_shelf.KIND: scans}.get(ref.kind, home)
 
-    fm.install_fastapi(app, "phidias", things=lambda q: [*home.things(q), *figures.things(q)],
+    fm.install_fastapi(app, "phidias", things=lambda q: [*home.things(q), *figures.things(q), *scans.things(q)],
                        preview=lambda ref: whose(ref).preview(ref), material=lambda ref, type_: whose(ref).material(ref, type_))
 
 

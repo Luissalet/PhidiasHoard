@@ -26,6 +26,15 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 - **Mesh inspection.** Use **Inspect mesh** before exporting to see dimensions, vertex and triangle counts, boundary edges, non-manifold edges, winding conflicts and degenerate triangles.
 - **Project navigation.** Filter the project list by name. Family addresses load the requested project first, and the studio puts the 3D view first on narrow screens.
 
+- **Scans** (`/scan.html`): open the scan of a real object (PLY, OBJ, GLB, STL, 3MF or an XYZ point cloud, also inside a ZIP) and
+  get a closed piece at its real size. The steps are removing the table, removing loose pieces, smoothing the noise without rounding
+  edges, completing by symmetry, closing holes, a flat base, a watertight mesh and reducing triangles. Each step can be switched off
+  or adjusted, says in millimetres what it did, and shows on the model with before and after on either side of a curtain or with what
+  it moved painted on. If it picks the wrong table, mark three points; pieces are removed or kept by clicking them.
+  - **Scale**: two points of the piece and what they really measure, or a coin, set the size for every step and every file.
+  - What the scanner did not see is closed following the surface around it, with a limit on how far it may swell, and from the other
+    half of the object when it is symmetrical.
+  - The piece downloads as 3MF, STL, GLB or PLY (the last two with the scan's colours) or opens as a project to sculpt.
 - **Remodelling** (the main way of working): the game model is taken apart into its pieces and each one is built
   again with Blender modelling operations, aiming for quads and using the original as the reference for sizes and
   positions. Hipped roofs get real half-round tiles, hip ridges, a concave slope and upturned eaves. Storeys get
@@ -142,6 +151,7 @@ and degenerate triangles.
 
 | Group | Tools |
 | --- | --- |
+| Scans | `scan_open`, `scan_list`, `scan_get`, `scan_set`, `scan_measure`, `scan_look`, `scan_export`, `scan_sculpt`, `scan_delete` |
 | Library and projects | `status`, `library_scan`, `project_list`, `project_create`, `project_get`, `project_set`, `project_delete` |
 | Zones and relief | `zone_set`, `zone_remove`, `relief_look`, `part_detail`, `image_on_part` |
 | Materials | `material_look`, `material_set` |
@@ -209,6 +219,8 @@ or specify an existing Python with Torch and Transformers in **Ajustes**. `PHIDI
 
 ## Limits
 
+- USDZ scans are not read: export them as GLB, OBJ or PLY. Loose photos of an object are not either: a mesh or a point cloud is needed.
+- The bottom of a deep hollow the scanner did not see (the inside of a jug) is closed where the data end.
 - Opening an FBX or `.blend` requires Blender. Phidias converts the scene to GLB in the background and keeps it in the
   project folder so it can reopen without conversion. The original is left unchanged.
 - Texture-based relief depends on the source texture. Plain colours give no relief in the `relief` recipe, and a
@@ -224,6 +236,7 @@ or specify an existing Python with Torch and Transformers in **Ajustes**. `PHIDI
 | --- | --- |
 | `phidias_hoard/engine/` | Relief, sculpting, refinement, ground block, watertight solid, split, game asset and STL/3MF export |
 | `phidias_hoard/cut/` | Taking figures apart: solid, sections, proposals, joints, beds and assembly page |
+| `phidias_hoard/scan/` | Reading scans, cleaning steps, scale and their page |
 | `phidias_hoard/remodel/` | Piece detection and Blender rebuild into quads |
 | `phidias_hoard/api/`, `phidias_hoard/agent_tools.py`, `phidias_hoard/static/` | Web API, agent tools and the interface |
 | `phidias_hoard/hoard_link/` | Shared Hoard family code |

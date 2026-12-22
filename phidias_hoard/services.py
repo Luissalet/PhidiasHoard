@@ -31,6 +31,7 @@ from .remodel import build as remodel_build
 from .remodel import pieces as remodel_pieces
 from .engine import sculpt as sculpting
 from .errors import PhidiasError
+from .scan.studio import Scans
 from .hoard_link._hubclient import NoRedirect, hub_url
 from .hoard_link.atomic import write_json_atomic
 from .hoard_link.tokens import read_or_create_token
@@ -58,6 +59,7 @@ class Services:
         self.settings = Settings(config.settings_path)
         self.token = read_or_create_token(config.token_path)
         self.store = Store(config.projects_dir)
+        self.scans = Scans(config.data_dir / "scans", background=config.background)
         self.llm = ModelClient(self.settings)
         self.started = time.time()
         self.jobs: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
@@ -85,7 +87,7 @@ class Services:
         projects = len(self.store.list())
         with self._lock:
             return {"projects": projects, "jobs_running": sum(1 for j in self.jobs.values() if j["state"] == "running"),
-                    "busy": any(j["state"] in ("queued", "running") for j in self.jobs.values())}
+                    "busy": self.scans.busy() or any(j["state"] in ("queued", "running") for j in self.jobs.values())}
 
     def status(self) -> dict[str, Any]:
         blender = finish.find_blender(self.settings["blender"])

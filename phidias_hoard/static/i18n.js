@@ -11,6 +11,7 @@ const english = {
   'No válidos': 'Invalid', 'Descargar mapa PNG': 'Download PNG map',
   'Ajustes': 'Settings',
   'Cortar para imprimir': 'Cut for printing',
+  'Escaneos': 'Scans',
   'Importar de la familia': 'Import from the family',
   'Importar': 'Import',
   'Enviar': 'Send',

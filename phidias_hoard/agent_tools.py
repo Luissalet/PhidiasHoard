@@ -19,6 +19,7 @@ from .hoard_link.agentkit import Empty, Tool, ann
 from .hoard_link.agentkit import call_tool as _call_tool
 from .hoard_link.agentkit import tool_catalog as _catalog
 from .hoard_link.agentkit import uncapped  # noqa: F401 - re-exported for the UI routes
+from .scan.tools import TOOLS as SCAN_TOOLS
 from .services import PROJECT_SETTINGS, Services
 
 AGENT_INSTRUCTIONS = """Phidias's Hoard turns low-poly game scenery (OBJ, DAE, GLB/glTF, FBX, .blend or ZIP) into high-resolution models for 3D printing: the relief the textures only draw (cracks, joints between blocks, steps, the lines of a column, roof tiles) is sculpted into the mesh.
@@ -26,6 +27,7 @@ Two ways of working. Remodel (the main one): remodel_plan takes the model apart 
 Flow: library_scan lists the game models in the user's folders; project_create opens one (it reads the materials and guesses a recipe for each); material_look shows a material's texture, its normal map and the height map a recipe would carve; material_set changes recipes and depths; project_set changes the print size and detail; sculpt_start sculpts in the background (job_status); model_look shows the result, alone or next to the original, from any angle or zoomed on a region; close_start fuses it into one watertight solid with Blender; result_export writes the STL in millimetres. asset_start turns the high-resolution result into a game asset (clean low-poly mesh by retopology, automatic UVs, normal and occlusion maps baked from the high mesh, glTF and FBX files) and result_export with result asset writes them.
 Recipes: normal (relief from the normal map, when there is one: the best source), relief (dark lines carved plus soft bumps from light and shade), lines (only what the texture draws darker: joints, cracks, flutes), steps (a ramp whose texture draws steps becomes real steps: flat treads and risers, as many as the texture draws or the number given in steps), flat (leave the surface as it is: water, glass, plain colours), crown (leaves drawn on flat or crossed sheets, as games draw trees and bushes: each crown becomes a closed solid with the outline of its sheets and leaf-sized bumps of depth_mm; the result says volume, whether it is closed and which crowns nothing holds up), drop (remove it: shadow planes, flames, glows, sky), auto. depth_mm is how deep the relief goes at print size (0.3-1.0 reads well on a 150 mm model). invert swaps carved and raised. enrich adds sculpted detail the texture does not hold (rock, cracks, cobble, bricks, planks, tiles, bark, ripples, flutes, carved_wood, scales, moss) at a real size in millimetres, on top of any recipe. direct_start hands the whole decision to the vision model, which sculpts, looks and redoes. cutout cuts away what the texture leaves see-through (fences, railings, leaves, tree cards) and gives the rest thickness (sheet_mm).
 Zones: zone_set takes any faces, by a point in millimetres or by side, and gives them a detail of their own or keeps them smooth, so parts without textures (STL, 3MF) can be sculpted too. relief_look shows what any recipe or zone does in seconds, with millimetres and grams, before sculpt_start.
+Scans of real objects have their own way in: scan_open cleans a scan step by step into a closed solid, scan_get says what each step did, scan_set adjusts or switches off a step, scan_measure fixes the real size from one known distance, and scan_export or scan_sculpt take the piece on.
 The ground of the scene (faces looking up with nothing below) is closed into a solid block down to a base so it prints without supports under the terrain."""
 
 RECIPE = Literal["auto", "normal", "lines", "relief", "depth", "steps", "flat", "crown", "drop"]
@@ -573,6 +575,7 @@ TOOLS: list[Tool] = [
          lambda s, a: s.settings.get()),
     Tool("settings_set", _d("Change settings (library_dirs is the list of folders with game models)."), SettingsArgs, ann(draft_safe=True, idempotent=True),
          lambda s, a: (s.settings.update(a.changes), setattr(s, "_library", None), s.settings.get())[2]),
+    *SCAN_TOOLS,
 ]
 
 TOOLS += CUT_TOOLS

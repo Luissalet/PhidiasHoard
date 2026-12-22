@@ -27,6 +27,16 @@ milímetros.
 - **Inspección de mallas.** Usa **Inspeccionar malla** antes de exportar para ver las dimensiones, el recuento de vértices y triángulos, los bordes abiertos, las aristas con más de dos caras, los conflictos de orientación y los triángulos degenerados.
 - **Navegación por proyectos.** Filtra la lista por nombre. Los enlaces de familia cargan primero el proyecto solicitado y en pantallas estrechas el estudio muestra la vista 3D antes que los controles.
 
+- **Escaneos** (`/scan.html`): abre el escaneo de un objeto real (PLY, OBJ, GLB, STL, 3MF o nube de puntos XYZ, también dentro
+  de un ZIP) y sale una pieza cerrada, a su tamaño de verdad. Los pasos son quitar la mesa, quitar lo suelto, alisar el ruido sin
+  redondear cantos, completar por simetría, cerrar agujeros, base plana, malla estanca y reducir triángulos. Cada paso se apaga o
+  se ajusta, dice en milímetros lo que ha hecho y se ve en el modelo con el antes y el después a los lados de una cortina o con lo
+  que ha movido pintado encima. Si no acierta con la mesa se marcan tres puntos, y los trozos se quitan o se conservan pulsándolos.
+  - **Escala**: dos puntos de la pieza y lo que miden de verdad, o una moneda, fijan el tamaño. Vale para todos los pasos y para
+    los archivos.
+  - Lo que el escáner no vio se cierra siguiendo la superficie de alrededor, con un límite para que no se hinche, y con la otra
+    mitad del objeto cuando es simétrico.
+  - La pieza se descarga en 3MF, STL, GLB o PLY (los dos últimos con los colores del escaneo) o se abre como proyecto para esculpir.
 - **Remodelado** (la forma principal de trabajar): el modelo del juego se despieza y cada pieza se construye de nuevo
   con operaciones de modelado de Blender, dando prioridad a los quads y usando el original como referencia de medidas y
   posiciones. Los tejados a cuatro aguas llevan tejas de medio punto, limatesas, faldón cóncavo y aleros levantados.
@@ -148,6 +158,7 @@ indica bordes abiertos, aristas no manifold, incoherencias de orientación y tri
 
 | Grupo | Herramientas |
 | --- | --- |
+| Escaneos | `scan_open`, `scan_list`, `scan_get`, `scan_set`, `scan_measure`, `scan_look`, `scan_export`, `scan_sculpt`, `scan_delete` |
 | Biblioteca y proyectos | `status`, `library_scan`, `project_list`, `project_create`, `project_get`, `project_set`, `project_delete` |
 | Zonas y relieve | `zone_set`, `zone_remove`, `relief_look`, `part_detail`, `image_on_part` |
 | Materiales | `material_look`, `material_set` |
@@ -217,6 +228,8 @@ La inferencia se ejecuta en el PC por CPU.
 
 ## Límites
 
+- Los escaneos USDZ no se leen: expórtalos a GLB, OBJ o PLY. Las fotos sueltas de un objeto tampoco: hace falta una malla o una nube de puntos.
+- El fondo de un hueco hondo que el escáner no vio (el interior de una jarra) se cierra donde acaban los datos.
 - Para abrir FBX o `.blend` hace falta Blender. Phidias convierte la escena a GLB en segundo plano y la guarda en la
   carpeta del proyecto para poder abrirla otra vez sin convertirla. El original no se modifica.
 - El relieve basado en texturas depende de lo que contenga la textura. Los colores planos quedan lisos con la
@@ -233,6 +246,7 @@ La inferencia se ejecuta en el PC por CPU.
 | --- | --- |
 | `phidias_hoard/engine/` | Relieve, esculpido, refinado, bloque de suelo, sólido cerrado, corte, asset de juego y exportación STL/3MF |
 | `phidias_hoard/cut/` | Cortar figuras: sólido, secciones, propuestas, uniones, camas y hoja de montaje |
+| `phidias_hoard/scan/` | Lectura de escaneos, pasos de limpieza, escala y su página |
 | `phidias_hoard/remodel/` | Detección de piezas y reconstrucción en quads con Blender |
 | `phidias_hoard/api/`, `phidias_hoard/agent_tools.py`, `phidias_hoard/static/` | API web, herramientas de agente e interfaz |
 | `phidias_hoard/hoard_link/` | Código compartido de la familia Hoard |

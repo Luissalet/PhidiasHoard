@@ -7,3 +7,4 @@ pillow>=10
 numpy>=1.26
 scipy>=1.11
 manifold3d>=3.0
+python-multipart>=0.0.9
