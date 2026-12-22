@@ -170,7 +170,7 @@ const english = {
   'Relacionado (${n})': 'Related (${n})',
   'Copiar dirección': 'Copy address',
   'Copiar dirección del resultado': 'Copy result address',
-  'Personaje': 'Character', 'Elegir personaje': 'Choose a character', 'Qué quieres': 'What you want',
+  'Qué representa': 'What it shows', 'Elegir del mundo': 'Choose from the world', 'Qué quieres': 'What you want',
   'Dirección copiada': 'Address copied',
   'Dirección de la familia': 'Family address',
   'Abierto desde la familia: ${title}': 'Opened from the family: ${title}',
