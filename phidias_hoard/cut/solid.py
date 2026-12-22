@@ -431,8 +431,6 @@ def unpack(body, own: Optional[int] = None) -> dict[str, np.ndarray]:
     colour = np.asarray(mesh.face_id, np.int64)
     if len(colour) != len(F):                                # solids made here, such as a pin, carry none
         colour = np.zeros(len(F), np.int64)
-    if len(colour) != len(F):                                # solids made here, such as a pin, carry none
-        colour = np.zeros(len(F), np.int64)
     cut = ids != own if own is not None else np.zeros(len(F), bool)
     if len(mesh.merge_from_vert):                            # vertices split for their properties are one point again
         to = np.arange(len(P))
@@ -440,7 +438,33 @@ def unpack(body, own: Optional[int] = None) -> dict[str, np.ndarray]:
         F = to[F]
         used, inv = np.unique(F, return_inverse=True)
         P, F = P[used], inv.reshape(-1, 3)
-    return {"P": P, "F": F, "colour": colour, "cut": cut}
+    P, F, kept = _without_specks(P, F)
+    return {"P": P, "F": F, "colour": colour[kept], "cut": cut[kept]}
+
+
+def _without_specks(P: np.ndarray, F: np.ndarray, near: float = 1e-5) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The mesh without its edges of no length: manifold3d 3 leaves some where two colours meet a cut. Which triangles stay, too.
+    An edge goes only when the skin stays closed without it."""
+    every, same = np.arange(len(F)), np.arange(len(P))
+    for _ in range(4):
+        E = np.unique(np.sort(F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1), axis=0)
+        short = E[np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1) < near]
+        if not len(short):
+            break
+        taken, to = set(), np.arange(len(P))
+        for a, b in short.tolist():                          # one edge of each knot at a time
+            if a not in taken and b not in taken:
+                to[b] = a
+                taken.update((a, b))
+        G = to[F]
+        stay = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 2] != G[:, 0])
+        G = G[stay]
+        _, n = np.unique(np.sort(G[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1), axis=0, return_counts=True)
+        if np.any(n != 2):
+            break
+        F, every = G, every[stay]
+    used, inv = np.unique(F, return_inverse=True)
+    return (P[used], inv.reshape(-1, 3), every) if len(used) != len(same) else (P, F, every)
 
 
 def light(body, triangles: int):

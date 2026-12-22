@@ -248,5 +248,20 @@ def clear_depth(body, frame: Frame, places: list[np.ndarray], radius: float, lim
 
 
 def holds(body, points) -> np.ndarray:
+    """Which points are inside the solid."""
     kernel()
-    return np.asarray(body.winding_number(np.atleast_2d(np.asarray(points, float)))) != 0
+    points = np.atleast_2d(np.asarray(points, float))
+    if hasattr(body, "winding_number"):                    # manifold3d 4
+        return np.asarray(body.winding_number(points)) != 0
+    if body.is_empty():
+        return np.zeros(len(points), bool)
+    # manifold3d 3: a way out that crosses the skin an odd number of times starts inside. Two ways, and a third when they disagree.
+    box = np.asarray(body.bounding_box(), float)
+    reach = float(np.linalg.norm(box[3:] - box[:3])) * 2 + 1
+    within = np.all((points >= box[:3]) & (points <= box[3:]), axis=1)
+    ways = np.array([[0.5773, 0.6124, 0.5400], [-0.4231, 0.3377, 0.8408], [0.2113, -0.8817, 0.4219]]) * reach
+    out = np.zeros(len(points), bool)
+    for i in np.nonzero(within)[0]:
+        first, second = (len(body.ray_cast(tuple(points[i]), tuple(points[i] + way))) % 2 for way in ways[:2])
+        out[i] = first if first == second else len(body.ray_cast(tuple(points[i]), tuple(points[i] + ways[2]))) % 2
+    return out

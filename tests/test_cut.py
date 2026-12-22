@@ -307,3 +307,15 @@ def test_a_job_can_be_stopped_and_nothing_is_lost(client, person):  # noqa: F811
         time.sleep(0.1)
     assert now["state"] == "error" and now["code"] == "stopped"
     assert client.get(f"/api/cuts/{cid}").json()["state"] == "ready"
+
+
+def test_points_are_told_inside_from_outside_with_either_kernel():
+    import numpy as np
+    manifold3d = pytest.importorskip("manifold3d")
+    from phidias_hoard.cut import section
+    body = manifold3d.Manifold.cube((10, 10, 10)) - manifold3d.Manifold.cube((4, 4, 20)).translate((3, 3, -5))
+    got = section.holds(body, [[1, 1, 1], [5, 5, 5], [9, 5, 5], [11, 5, 5], [5, 5, 30]])
+    assert list(got) == [True, False, True, False, False]
+    many = np.random.default_rng(2).random((400, 3)) * 12 - 1
+    want = np.all((many > 0) & (many < 10), axis=1) & ~np.all((many[:, :2] > 3) & (many[:, :2] < 7), axis=1)
+    assert np.array_equal(section.holds(body, many), want)
