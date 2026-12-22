@@ -1,0 +1,85 @@
+/* The cutting page: what the family's theme does not have. */
+html,body{margin:0;height:100%}
+.h-app{--hoard-izq:212px;--hoard-der:336px}
+[hidden]{display:none!important}
+.cut-phone{display:none}
+.cut-name{font-weight:600;color:var(--hoard-tinta);max-width:280px;overflow:hidden;text-overflow:ellipsis;display:inline-block;line-height:var(--hoard-alto)}
+.cut-ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#areas{margin-left:6px}
+.h-seg>button:disabled{color:var(--hoard-tinta-off);cursor:default}
+
+/* Figures */
+.cut-new{display:flex;gap:6px;padding:2px 2px 8px}
+.cut-new>:first-child{flex:1}
+.cut-fig{height:52px;padding:0 6px}
+.cut-fig img{width:40px;height:40px;object-fit:cover;border-radius:2px;background:var(--hoard-pozo);flex:none}
+.cut-fig .h-crece{display:flex;flex-direction:column;line-height:17px;white-space:normal}
+.cut-fig .h-crece b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit}
+
+/* The view */
+.cut-view{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--hoard-base)}
+.cut-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.cut-view canvas:focus-visible{outline-offset:-2px}
+.cut-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cut-tag{position:absolute;left:0;top:0;pointer-events:auto;min-width:20px;height:18px;padding:0 5px;border:0;border-radius:var(--hoard-r1);cursor:pointer;font:500 var(--hoard-f0)/18px var(--hoard-sans);
+  color:var(--hoard-tinta);background:var(--hoard-alza);box-shadow:0 0 0 1px var(--hoard-borde),var(--hoard-s1)}
+.cut-tag.is-off{color:var(--hoard-tinta-3);background:var(--hoard-base)}
+.cut-tag[aria-pressed=true]{background:var(--hoard-acento);color:var(--hoard-sobre-acento);font-weight:600}
+.cut-hint{position:absolute;left:12px;top:12px;max-width:min(430px,calc(100% - 24px));padding:9px 12px;border-radius:var(--hoard-r3);display:flex;flex-direction:column;gap:8px;z-index:2}
+.cut-hint .cut-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cut-eyes{position:absolute;right:12px;bottom:12px;display:flex;gap:1px;padding:3px;border-radius:var(--hoard-r3);z-index:2}
+.cut-job{position:absolute;left:12px;bottom:12px;width:min(320px,calc(100% - 24px));padding:9px 10px 10px 12px;border-radius:var(--hoard-r3);z-index:3}
+.cut-job .cut-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cut-drop{position:absolute;inset:8px;z-index:5;display:flex;align-items:center;justify-content:center;border:2px solid var(--hoard-acento);border-radius:var(--hoard-r3);background:var(--hoard-acento-velo);font-weight:600;pointer-events:none}
+#empty{position:absolute;left:0;top:0;z-index:2;max-width:460px}
+.cut-open{display:flex;align-items:center;gap:8px;color:var(--hoard-tinta-2);width:200px}
+.cut-open .h-des{flex:1;min-width:60px}
+
+/* The inspector */
+.cut-pad{padding:10px 12px}
+.cut-line{display:flex;align-items:center;gap:8px;height:var(--hoard-fila);padding:0 8px 0 12px;cursor:pointer;color:var(--hoard-tinta-2)}
+.cut-line:hover{background:var(--hoard-pasar);color:var(--hoard-tinta)}
+.cut-line[aria-selected=true]{background:var(--hoard-elegido);color:var(--hoard-tinta);box-shadow:inset 2px 0 0 var(--hoard-acento)}
+.cut-line>.cut-no{min-width:18px;text-align:right;color:var(--hoard-tinta-3);font-size:var(--hoard-f1)}
+.cut-line>.h-crece{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cut-line>small{font-size:var(--hoard-f0);color:var(--hoard-tinta-3);white-space:nowrap}
+.cut-line.is-off>.h-crece{color:var(--hoard-tinta-3)}
+.cut-one{border-top:1px solid var(--hoard-linea);padding:4px 12px 14px}
+.cut-one>header{display:flex;align-items:center;gap:8px;height:36px;font-weight:600}
+.cut-one p{margin:6px 0 0;color:var(--hoard-tinta-2);font-size:var(--hoard-f1);line-height:17px}
+.cut-one .h-dato,.cut-pad .h-dato{grid-template-columns:126px 1fr}
+.cut-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cut-three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.cut-slide{display:flex;align-items:center;gap:8px}
+.cut-slide input{flex:1;min-width:0}
+.cut-slide output{width:46px;text-align:right;color:var(--hoard-tinta-2);font-size:var(--hoard-f1)}
+.cut-foot{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.cut-table td{height:44px}
+.cut-table td:first-child{max-width:150px}
+.cut-table input{width:100%;height:22px;border:0;background:none;padding:0 4px;margin-left:-4px;border-radius:var(--hoard-r1);font-weight:500;text-overflow:ellipsis}
+.cut-table input:hover{background:var(--hoard-pasar)}
+.cut-table input:focus{background:var(--hoard-campo);outline:none;box-shadow:inset 0 0 0 1px var(--hoard-acento)}
+.cut-table small{display:block;font-size:var(--hoard-f0);color:var(--hoard-tinta-3);line-height:15px}
+.cut-warn{color:var(--hoard-acento-tinta)}
+.cut-toasts{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:6px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
+.cut-toasts .h-toast{padding-right:14px}
+.cut-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cut-pins{padding:8px 12px;color:var(--hoard-tinta-2);font-size:var(--hoard-f1)}
+
+@media (max-width:760px){
+  .cut-desk{display:none!important}
+  .cut-phone{display:inline-flex}
+  .cut-name{flex:1;min-width:0;max-width:none;text-align:left;padding:0 4px}
+  .h-app>.h-barra{padding:0 6px;gap:2px}
+  .h-app>.h-barra .h-crece{display:none}
+  .h-herr{flex-wrap:wrap;padding:6px 8px;gap:6px}
+  .h-herr>.h-crece{display:none}
+  .h-herr .h-seg{flex:1}.h-herr .h-seg>button{flex:1;padding:0 6px}
+  .cut-open{flex-basis:100%}
+  .cut-hint{top:8px;left:8px;font-size:var(--hoard-f1);line-height:17px}
+  .cut-eyes{right:8px;bottom:8px}.cut-eyes .h-btn{padding:0 8px}
+  .cut-job{left:8px;bottom:60px}
+  .cut-fig{height:60px}.cut-tag{height:26px;line-height:26px;min-width:28px}
+  .cut-line{height:46px}.cut-line .h-cas{width:22px;height:22px;background-size:22px}
+  .cut-table td{height:54px}.cut-table input{height:30px}
+}

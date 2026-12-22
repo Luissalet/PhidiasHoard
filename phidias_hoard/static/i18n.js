@@ -10,6 +10,7 @@ const english = {
   'Cambio de tamaño': 'Size change', 'triángulos': 'triangles', 'Fuera': 'Outside', 'Sin área': 'No area',
   'No válidos': 'Invalid', 'Descargar mapa PNG': 'Download PNG map',
   'Ajustes': 'Settings',
+  'Cortar para imprimir': 'Cut for printing',
   'Importar de la familia': 'Import from the family',
   'Importar': 'Import',
   'Enviar': 'Send',

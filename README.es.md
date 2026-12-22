@@ -18,6 +18,10 @@ milímetros.
 - **Imágenes en relieve.** Suelta un dibujo, un logotipo o un mapa de alturas sobre la pieza y sale en relieve, a su tamaño en milímetros.
 - **El relieve antes de esculpir.** En **Relieve** se ve en segundos lo que sale y lo que se talla sobre la pieza, con sus medidas, su volumen y su peso impreso antes y después.
 - **Propuestas.** Lo que propone un agente se ve sobre la pieza y se conserva, se descarta o se deshace cambio a cambio.
+- **Cortar para imprimir.** Abre una figura (STL, 3MF, OBJ, PLY, GLB, glTF o DAE) y propone por dónde partirla: cuellos, muñecas, colas, el nacimiento de cada miembro y lo que no cabe en la cama, con el soporte que quita cada corte.
+  - Añade tus cortes con el **anillo**, que se lleva a lo más fino del miembro que pulsas, o con una **línea** que sigue los pliegues de la superficie. Un corte se mueve y se inclina sobre la propia figura y afecta solo a su miembro o a la figura entera.
+  - Cada corte lleva su unión: espiga, pasador suelto, imán, filamento de 1,75 mm, rótula o pegamento. Phidias mide el sitio que hay, elige tamaño y forma, deja la holgura, graba un número en las dos caras y comprueba que las piezas entran sin tocarse.
+  - Las piezas se ven abiertas, juntas o en sus camas, tumbadas como menos soporte piden. Salen un 3MF por cama, un STL por pieza y una hoja de montaje, o van a la cola de impresión de la familia. Los colores del fichero se conservan.
 - **Variantes de proyecto.** Crea una variante en **Resultados** para probar otras recetas, decisiones por pieza o ajustes de impresión. El estudio abre la variante con sus propios resultados y un enlace al proyecto de origen.
 - **Comparación de mallas.** Usa **Comparar** para ver la malla actual y otra malla, incluida la original, con el mismo encuadre isométrico. El informe muestra las dimensiones X, Y y Z en milímetros y las diferencias de recetas.
 - **Inspección de mallas.** Usa **Inspeccionar malla** antes de exportar para ver las dimensiones, el recuento de vértices y triángulos, los bordes abiertos, las aristas con más de dos caras, los conflictos de orientación y los triángulos degenerados.
@@ -149,6 +153,7 @@ indica bordes abiertos, aristas no manifold, incoherencias de orientación y tri
 | Materiales | `material_look`, `material_set` |
 | Esculpido y remodelado | `sculpt_start`, `remodel_plan`, `remodel_set`, `remodel_start`, `direct_start` |
 | Sólido, asset e impresión | `print_import`, `print_import_undo`, `print_check`, `close_start`, `split_start`, `asset_start`, `result_export` |
+| Cortar para imprimir | `cut_open`, `cut_list`, `cut_get`, `cut_size`, `cut_suggest`, `cut_ring`, `cut_path`, `cut_change`, `cut_make`, `cut_look`, `cut_export`, `cut_print`, `cut_printers`, `cut_undo`, `cut_job`, `cut_delete` |
 | Trabajos y vistas | `job_status`, `job_cancel`, `model_look` |
 | Ajustes | `settings_get`, `settings_set` |
 
@@ -227,6 +232,7 @@ La inferencia se ejecuta en el PC por CPU.
 | Ruta | Contenido |
 | --- | --- |
 | `phidias_hoard/engine/` | Relieve, esculpido, refinado, bloque de suelo, sólido cerrado, corte, asset de juego y exportación STL/3MF |
+| `phidias_hoard/cut/` | Cortar figuras: sólido, secciones, propuestas, uniones, camas y hoja de montaje |
 | `phidias_hoard/remodel/` | Detección de piezas y reconstrucción en quads con Blender |
 | `phidias_hoard/api/`, `phidias_hoard/agent_tools.py`, `phidias_hoard/static/` | API web, herramientas de agente e interfaz |
 | `phidias_hoard/hoard_link/` | Código compartido de la familia Hoard |

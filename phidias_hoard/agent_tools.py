@@ -13,6 +13,7 @@ from .config import DEFAULT_SETTINGS
 from .engine.preview import VIEWS
 from .family_related import export_uri, project_addresses, project_uri, publish_project, source_id, source_uri
 from . import mesh_exchange, relief
+from .cut.tools import TOOLS as CUT_TOOLS
 from .engine import patterns, zones
 from .hoard_link.agentkit import Empty, Tool, ann
 from .hoard_link.agentkit import call_tool as _call_tool
@@ -574,6 +575,7 @@ TOOLS: list[Tool] = [
          lambda s, a: (s.settings.update(a.changes), setattr(s, "_library", None), s.settings.get())[2]),
 ]
 
+TOOLS += CUT_TOOLS
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 
 

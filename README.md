@@ -17,6 +17,10 @@ the lines of a column, roof tiles) is carved into the mesh, at the size you are 
 - **Pictures in relief.** Drop a drawing, a logo or a height map on the part and it comes out in relief, at its size in millimetres.
 - **The relief before sculpting.** **Relief** shows in seconds what is raised and what is carved over the part, with its measures, volume and printed weight before and after.
 - **Proposals.** What an agent proposes is seen over the part and kept, discarded or undone change by change.
+- **Cut for printing.** Opens a figure (STL, 3MF, OBJ, PLY, GLB, glTF or DAE) and proposes where to cut it: necks, wrists, tails, the root of each limb and whatever does not fit the bed, with the support each cut removes.
+  - Add your own cuts with the **ring**, which goes to the thinnest place of the limb you click, or with a **line** that follows the creases of the surface. A cut moves and tilts on the figure itself and affects only its limb or the whole figure.
+  - Each cut has its joint: peg, loose dowel, magnet, 1.75 mm filament, ball joint or glue. Phidias measures the room there is, chooses size and shape, leaves the clearance, engraves a number on both faces and checks that the parts go in without touching.
+  - The parts are seen opened, together or on their beds, lying the way that needs least support. You get a 3MF per bed, an STL per part and an assembly page, or they go to the family's print queue. The colours of the file stay.
 - **Project variants.** Fork the open project in **Results** to try other recipes, piece choices or print settings. The variant opens immediately, starts with its own results and links back to its source project.
 - **Mesh comparison.** Use **Compare** to view the current mesh and another project's mesh, or the original, in the same isometric frame. The report lists X, Y and Z dimensions in millimetres and highlights recipe differences.
 - **Mesh inspection.** Use **Inspect mesh** before exporting to see dimensions, vertex and triangle counts, boundary edges, non-manifold edges, winding conflicts and degenerate triangles.
@@ -143,6 +147,7 @@ and degenerate triangles.
 | Materials | `material_look`, `material_set` |
 | Sculpting and remodelling | `sculpt_start`, `remodel_plan`, `remodel_set`, `remodel_start`, `direct_start` |
 | Solid, asset and print files | `print_import`, `print_import_undo`, `print_check`, `close_start`, `split_start`, `asset_start`, `result_export` |
+| Cut for printing | `cut_open`, `cut_list`, `cut_get`, `cut_size`, `cut_suggest`, `cut_ring`, `cut_path`, `cut_change`, `cut_make`, `cut_look`, `cut_export`, `cut_print`, `cut_printers`, `cut_undo`, `cut_job`, `cut_delete` |
 | Jobs and views | `job_status`, `job_cancel`, `model_look` |
 | Settings | `settings_get`, `settings_set` |
 
@@ -218,6 +223,7 @@ or specify an existing Python with Torch and Transformers in **Ajustes**. `PHIDI
 | Path | Contents |
 | --- | --- |
 | `phidias_hoard/engine/` | Relief, sculpting, refinement, ground block, watertight solid, split, game asset and STL/3MF export |
+| `phidias_hoard/cut/` | Taking figures apart: solid, sections, proposals, joints, beds and assembly page |
 | `phidias_hoard/remodel/` | Piece detection and Blender rebuild into quads |
 | `phidias_hoard/api/`, `phidias_hoard/agent_tools.py`, `phidias_hoard/static/` | Web API, agent tools and the interface |
 | `phidias_hoard/hoard_link/` | Shared Hoard family code |

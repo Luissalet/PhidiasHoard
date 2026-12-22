@@ -17,6 +17,7 @@ from .agent_tools import TOOLS, call_tool, uncapped
 from .api import ROUTERS
 from .api.agent import SHELF, make_router, route_link_health
 from .config import Config
+from .cut.tools import busy as cutting
 from .errors import PhidiasError
 from .hoard_link import fam_proposals, family
 from .hoard_link.agentkit import format_issues, issues_of
@@ -83,4 +84,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
 def _health(app: FastAPI) -> dict:
     svc = getattr(app.state, "services", None)
-    return svc.health() if svc else {}
+    if not svc:
+        return {}
+    health = svc.health()
+    return {**health, "busy": True} if cutting(svc) else health

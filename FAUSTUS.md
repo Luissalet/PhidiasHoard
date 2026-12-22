@@ -131,6 +131,17 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
   `GET /api/projects/{pid}/asset/asset_quality.png` downloads the comparison separately from the game files.
   A new sculpt (or a new close, when the asset came from it) discards the asset. The studio has the Asset de juego view,
   the Preparar asset form and the downloads.
+- Take a figure apart for printing (`cut_*`, page `/cut.html`, code in `phidias_hoard/cut/`). `cut_open` makes one clean
+  solid of any mesh (welds, turns, closes holes, joins overlapping shells and, when that is not enough, rebuilds the surface
+  from its winding number; `notes` says what it did) and runs `cut_suggest`: geodesic rings from the thickest place find
+  necks and roots of limbs, places that only come apart together share a `group`, and each says the support it saves.
+  A cut is a plane (`scope` limb or through) or a closed line on the surface (`cut_path` follows creases; `flatness`).
+  `cut_ring` measures a place without changing anything. `cut_change` adds, moves, turns off and removes cuts and sets
+  joints (peg, dowel, magnet, pin of 1.75 filament, ball, none), bed, clearance, marks and names; `cut_undo` goes back.
+  `cut_make` cuts, checks that the parts slide in without touching, turns each one to need least support and packs the beds:
+  in `made.cuts`, `held` means that it is still joined somewhere else and `miss` that it does not touch the figure.
+  `cut_look` shows the figure, the parts or a bed; `cut_export` writes a 3MF per bed, an STL per part and the assembly page;
+  `cut_print` sends the beds to the family's print queue. Needs the `manifold3d` package.
 - Look at any result (`model_look`): `before`, `sculpt`, `closed` or `asset`; named views or any yaw/pitch; `region`
   `[x, y, z, radius]` in print millimetres; `compare` puts the original next to it.
 - Export (`result_export`): the STL into a `Phidias` folder next to the source model, or the folder given.
@@ -155,6 +166,7 @@ App id `phidias`, service `phidias-hoard`, port 5251, MCP stdio bridge `mcp_serv
 - Keep detail finer than the voxel size in the watertight solid.
 - Recognise stairs by shape: the steps recipe is chosen by material name, by the model or by hand.
 - Direct a sculpt without a reachable vision model.
+- Calculate how strong a joint is: the cutter only looks at the room there is and at whether the parts go in.
 - Add supports or slice. The 3MF assigns materials to faces. It cannot derive separate material volumes from a surface.
 - Undo a sculpt: each sculpt replaces the previous result of the project.
 - Bake colour: the game asset has a neutral grey material with a normal map and an occlusion map. The FBX carries only

@@ -104,7 +104,8 @@ class Projects:
         folder.mkdir(parents=True, exist_ok=True)
         stem = re.sub(r"[^\w-]+", "-", project["name"]).strip("-")[:60] or "model"
         when = project.get("results", {}).get(which, {}).get("at") or project.get("updated")
-        return folder / f"{stem}-{hashlib.sha256(f'{project['id']}|{which}|{when}'.encode()).hexdigest()[:10]}.{suffix}"
+        key = hashlib.sha256(f"{project['id']}|{which}|{when}".encode()).hexdigest()[:10]
+        return folder / f"{stem}-{key}.{suffix}"
 
     def _stl(self, project: dict, which: str) -> Path:
         from .engine import export
@@ -177,8 +178,16 @@ class Projects:
 
 
 def install(app: Any, services) -> None:
-    home = Projects(services)
-    fm.install_fastapi(app, "phidias", things=home.things, preview=home.preview, material=home.material)
+    from .cut.family import Figures
+    from .cut.tools import cuts_of
+
+    home, figures = Projects(services), Figures(lambda: cuts_of(services()))
+
+    def whose(ref):
+        return figures if ref.kind == "cut" else home
+
+    fm.install_fastapi(app, "phidias", things=lambda q: [*home.things(q), *figures.things(q)],
+                       preview=lambda ref: whose(ref).preview(ref), material=lambda ref, type_: whose(ref).material(ref, type_))
 
 
 __all__ = ["install", "Projects", "project_uri"]
