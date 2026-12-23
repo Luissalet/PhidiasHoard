@@ -297,7 +297,7 @@ function drawProjects() {
   for (const p of visible) {
     const best = ['closed', 'sculpt', 'remodel', 'asset'].find((kind) => p.results[kind]) || 'before';
     const done = best === 'before' ? t('sin esculpir') : t(WHY[best]);
-    list.append(el('div', { class: 'row' },
+    list.append(el('div', { class: 'row', 'data-hoard-thing': `hoard://phidias/project/${p.id}`, 'data-hoard-type': 'mesh/stl', 'data-hoard-title': p.name },
       el('button', { class: `item${state.project && p.id === state.project.id ? ' active' : ''}`, onclick: () => openProject(p.id) },
         el('img', { class: 'thumb', src: `/api/projects/${p.id}/picture/${best}.png`, alt: '', loading: 'lazy' }),
         el('span', { class: 'name', text: p.name }), el('span', { class: `tag${best !== 'before' ? ' done' : ''}`, text: done })),
