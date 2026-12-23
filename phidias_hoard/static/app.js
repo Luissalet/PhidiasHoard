@@ -4,6 +4,7 @@ import { OrbitControls } from '/vendor/three/OrbitControls.js';
 import { $, el, api, toast, fail, modal, confirmBox, askText, nf, store } from '/ui.js';
 import { arrive, copyAddress, followRelated, linkText, readRoute } from '/family.js';
 import { lang, t, translateStatic } from '/i18n.js';
+import { createRelief } from '/relief.js';
 
 translateStatic();
 
@@ -14,7 +15,7 @@ const RECIPES = [['auto', 'Automática'], ['normal', 'Mapa de normales'], ['reli
 const PATTERNS = [['', 'Sin detalle añadido'], ['rock', 'Roca'], ['cracks', 'Grietas'], ['cobble', 'Adoquines'],
   ['bricks', 'Ladrillo'], ['planks', 'Tablas'], ['tiles', 'Tejas'], ['bark', 'Corteza'], ['ripples', 'Ondas'],
   ['flutes', 'Estrías de columna'], ['carved_wood', 'Madera tallada'], ['scales', 'Escamas'], ['moss', 'Musgo']];
-const WHY = { before: 'Original', remodel: 'Remodelado', sculpt: 'Esculpido', closed: 'Sólido cerrado', asset: 'Asset de juego' };
+const WHY = { before: 'Original', relief: 'Relieve', remodel: 'Remodelado', sculpt: 'Esculpido', closed: 'Sólido cerrado', asset: 'Asset de juego' };
 const KINDS = [['roof', 'Tejado'], ['tiled', 'Tejado tal cual, con tejas'], ['sweep', 'Viga'], ['body', 'Cuerpo con pilares'], ['block', 'Bloque'], ['lathe', 'Torneado'], ['stairs', 'Escalera'], ['organic', 'Figura suavizada'], ['rock', 'Roca en quads'], ['keep', 'Original limpio'], ['drop', 'Quitar']];
 const PARAMS = { roof: [['tiles', 'Tejas por lado', 14], ['rows', 'Tramos', 6], ['corner_lift', 'Alero levantado', 0.35], ['concave', 'Curva', 1.45]], body: [['bays_x', 'Vanos frente', 3], ['bays_y', 'Vanos lado', 3], ['bars', 'Barrotes', 5]], block: [['bevel', 'Bisel (mm)', 0.25], ['emboss', 'Dibujo en relieve (0/1)', 1]], lathe: [['segments', 'Segmentos', 24], ['sides', 'Lados (0 redondo)', 0], ['flutes', 'Estrías', 0]], tiled: [['tiles', 'Tejas a lo ancho', 14], ['emboss', 'Dibujo en relieve (0/1)', 1], ['cap', 'Completar lado ausente (0/1)', 1]], sweep: [['emboss', 'Dibujo en relieve (0/1)', 1]], stairs: [['steps', 'Peldaños', 5]], rock: [['level', 'Subdivisiones (1-4)', 2], ['emboss', 'Dibujo en relieve (0/1)', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], organic: [['level', 'Subdivisiones (1-4)', 3], ['emboss', 'Dibujo en relieve (0/1)', 1], ['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0]], keep: [['thickness_mm', 'Grosor (mm, 0 sin grosor)', 0], ['bevel', 'Bisel (mm)', 0.15], ['emboss', 'Dibujo en relieve (0/1)', 1], ['cap', 'Completar lado ausente (0/1)', 1]], drop: [] };
 
@@ -55,7 +56,7 @@ const view = (() => {
       dirty = false;
     }
   })();
-  function show(buffer, keepCamera) {
+  function show(buffer, keepCamera, delta = false, tint = true) {
     const head = new Uint32Array(buffer, 0, 2);
     const points = new Float32Array(buffer, 8, head[0] * 3);
     const index = new Uint32Array(buffer, 8 + head[0] * 12, head[1] * 3);
@@ -64,8 +65,9 @@ const view = (() => {
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
+    if (delta) paint(geo, new Float32Array(buffer, 8 + head[0] * 12 + head[1] * 12, head[0]));
     if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
-    mesh = new THREE.Mesh(geo, material);
+    mesh = new THREE.Mesh(geo, delta && tint ? tinted : material);
     scene.add(mesh);
     if (!keepCamera) {
       const s = geo.boundingSphere;
@@ -92,14 +94,81 @@ const view = (() => {
   function showEdges(on) { if (lines) { lines.visible = on; dirty = true; } }
   function clear() { setEdges(null); if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; dirty = true; } }
   material.polygonOffset = true; material.polygonOffsetFactor = 1; material.polygonOffsetUnits = 1;
-  return { show, clear, resize, setEdges, showEdges };
+  // Choosing faces: the original stays in memory, since a zone is made of its triangles whatever is in sight.
+  let source = null, over = null, picking = null, down = null;
+  const marked = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const parse = (buffer) => { const head = new Uint32Array(buffer, 0, 2); return { points: new Float32Array(buffer, 8, head[0] * 3), index: new Uint32Array(buffer, 8 + head[0] * 12, head[1] * 3) }; };
+  const token = (name) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+  function mark(ids) {
+    if (over) { scene.remove(over); over.geometry.dispose(); over = null; }
+    if (ids?.length && source) {
+      const at = new Float32Array(ids.length * 9);
+      for (let i = 0; i < ids.length; i++) for (let k = 0; k < 3; k++) {
+        const p = source.index[ids[i] * 3 + k] * 3;
+        at.set(source.points.subarray(p, p + 3), i * 9 + k * 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(at, 3));
+      marked.color = token('--hoard-success');
+      over = new THREE.Mesh(geo, marked);
+      over.renderOrder = 2;
+      scene.add(over);
+    }
+    dirty = true;
+  }
+  function setSource(buffer) { source = buffer ? parse(buffer) : null; mark(null); }
+  // A relief brings how far each point goes: out in the accent of the app, carved in its red.
+  const tinted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.0, side: THREE.DoubleSide });
+  function paint(geo, delta) {
+    let top = 1e-6;
+    for (const d of delta) top = Math.max(top, Math.abs(d));
+    const still = material.color, out = token('--hoard-accent'), into = token('--hoard-danger');
+    const colors = new Float32Array(delta.length * 3);
+    for (let i = 0; i < delta.length; i++) {
+      const share = Math.min(1, Math.abs(delta[i]) / top) ** 0.7, to = delta[i] > 0 ? out : into;
+      colors[i * 3] = still.r + (to.r - still.r) * share;
+      colors[i * 3 + 1] = still.g + (to.g - still.g) * share;
+      colors[i * 3 + 2] = still.b + (to.b - still.b) * share;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+  function setTint(on) { if (mesh?.geometry.getAttribute('color')) { mesh.material = on ? tinted : material; dirty = true; } }
+  const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
+  function pick(event) {
+    if (!mesh) return null;
+    const r = renderer.domElement.getBoundingClientRect();
+    spot.set((event.clientX - r.left) / r.width * 2 - 1, 1 - (event.clientY - r.top) / r.height * 2);
+    ray.setFromCamera(spot, camera);
+    const hit = ray.intersectObject(mesh, false)[0];
+    if (!hit) return null;
+    const normal = hit.face.normal.clone();
+    if (normal.dot(ray.ray.direction) > 0) normal.negate();
+    return { at: hit.point.toArray().map((v) => Math.round(v * 100) / 100), direction: normal.toArray().map((v) => Math.round(v * 1e4) / 1e4) };
+  }
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!picking || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+    const found = pick(e);
+    if (found) picking(found);
+  });
+  function onPick(fn) { picking = fn; host.style.cursor = fn ? 'crosshair' : ''; }
+  return { show, clear, resize, setEdges, showEdges, mark, setSource, setTint, pick, onPick };
 })();
 
+const relief = createRelief({ view, call, project: () => state.project, showing: () => state.which === 'relief', see: () => see('relief'), reload: () => reloadProject() });
 let meshRequest;
 async function loadMesh(keepCamera = false) {
   const p = state.project;
   if (!p) return;
   const which = state.which;
+  if (which === 'relief') {
+    meshRequest?.abort();
+    $('wire-box').hidden = true;
+    const same = state.loaded.startsWith(p.id + '/');
+    state.loaded = `${p.id}/relief/${p.updated}`;
+    return relief.refresh(keepCamera && same);
+  }
+  relief.hide();
   const key = `${p.id}/${which}/${p.updated}`;
   meshRequest?.abort();
   const request = new AbortController();
@@ -370,6 +439,7 @@ function setProject(p, keepView = false, route = null) {
     state.loaded = '';
     view.clear();
     $('view-info').textContent = '';
+    relief.follow();
     drawResult();
     refreshButtons();
     return;
@@ -382,7 +452,7 @@ function setProject(p, keepView = false, route = null) {
   }
   const r = p.results || {};
   if (changed && !keepView) state.which = r.remodel ? 'remodel' : (r.closed ? 'closed' : (r.sculpt ? 'sculpt' : 'before'));
-  if (!r[state.which] && state.which !== 'before') state.which = r.remodel ? 'remodel' : (r.sculpt ? 'sculpt' : 'before');
+  if (!r[state.which] && !['before', 'relief'].includes(state.which)) state.which = r.remodel ? 'remodel' : (r.sculpt ? 'sculpt' : 'before');
   if (route?.kind === 'result' && Object.hasOwn(r, route.item) && route.item !== 'split') state.which = route.item;
   const s = p.settings;
   $('s-size').value = s.size_mm; $('s-edge').value = s.min_edge_mm; $('s-ground').checked = !!s.ground; $('s-base').value = s.base_mm;
@@ -394,6 +464,8 @@ function setProject(p, keepView = false, route = null) {
   const faces = $('s-faces');
   if (![...faces.options].some((o) => +o.value === +s.max_faces)) faces.append(el('option', { value: s.max_faces, text: `${nf.format(s.max_faces)}` }));
   faces.value = s.max_faces;
+  if (changed) relief.follow();
+  relief.draw();
   drawMaterials();
   drawPieces();
   drawDirector();
@@ -410,7 +482,7 @@ function refreshButtons() {
   const p = state.project, r = p ? (p.results || {}) : {}, busy = !!state.poll;
   for (const b of $('view-seg').children) {
     const w = b.dataset.which;
-    b.disabled = !p || (w !== 'before' && !r[w]);
+    b.disabled = !p || (!['before', 'relief'].includes(w) && !r[w]);
     b.classList.toggle('active', w === state.which);
   }
   $('btn-sculpt').disabled = !p || busy;
@@ -427,6 +499,9 @@ function refreshButtons() {
   $('btn-asset').disabled = !p || busy || !r.sculpt;
   $('btn-asset').textContent = t(r.asset ? 'Rehacer asset' : 'Preparar asset');
   drawAssetFiles(p, r);
+  const cut = new URLSearchParams(location.search);
+  if (p) cut.set('project', p.id);
+  $('btn-cut').href = `/cut.html${cut.size ? `?${cut}` : ''}`;
   $('print-card').hidden = !p || !r.sculpt;
   $('btn-split').disabled = busy || !r.closed?.watertight;
   $('print-pieces').hidden = !r.split;
@@ -476,9 +551,10 @@ function drawResult() {
     bar.append(el('span', { text: `${a.seconds} s` }));
     return;
   }
-  const r = (p.results || {})[state.which === 'before' ? 'sculpt' : state.which];
+  const shown = ['before', 'relief'].includes(state.which) ? 'sculpt' : state.which;
+  const r = (p.results || {})[shown];
   if (!r) { bar.append(el('span', { text: t('Sin esculpir todavía.') })); return; }
-  bar.append(el('span', {}, t(WHY[state.which === 'before' ? 'sculpt' : state.which]) + ': ',
+  bar.append(el('span', {}, t(WHY[shown]) + ': ',
     el('b', { text: triangleCount(r.triangles_total) })), measurements(r.size_mm, 'mm'));
   if (r.edge_mm) bar.append(el('span', { class: r.edge_mm > r.edge_asked_mm * 1.05 ? 'warn' : '' },
     t('Detalle: ${n} mm', { n: nf.format(r.edge_mm) }) + (r.edge_mm > r.edge_asked_mm * 1.05
@@ -795,7 +871,14 @@ async function openSettings() {
   const blender = el('input', { class: 'input', type: 'text', value: s.blender, placeholder: st.blender || 'No encuentro Blender: escribe la ruta de blender.exe' });
   const depthModel = el('input', { class: 'input', type: 'text', value: s.depth_model, placeholder: 'Carpeta de Depth Anything V2' });
   const depthPython = el('input', { class: 'input', type: 'text', value: s.depth_python, placeholder: 'Opcional si Phidias ya tiene Torch y Transformers' });
+  const filament = el('select', { class: 'input' }, ['pla', 'petg', 'abs', 'asa', 'tpu', 'pa', 'pc', 'pla-cf', 'petg-cf', 'resin'].map((key) =>
+    el('option', { value: key, text: { pa: 'Nylon', resin: t('Resina') }[key] || key.toUpperCase(), selected: key === s.filament })));
+  const infill = el('input', { class: 'input', type: 'number', min: '0', max: '100', step: '5', value: Math.round(s.infill * 100) });
+  const walls = el('input', { class: 'input', type: 'number', min: '1', max: '10', step: '1', value: s.walls });
   const r = await modal({ title: 'Ajustes', body: [
+    el('label', { class: 'field' }, el('span', { text: t('Peso: filamento') }), filament),
+    el('label', { class: 'field' }, el('span', { text: t('Peso: relleno (%)') }), infill),
+    el('label', { class: 'field' }, el('span', { text: t('Peso: paredes') }), walls),
     el('label', {}, el('span', { text: 'Carpetas con modelos (OBJ, DAE, GLB, glTF, FBX, .blend o ZIP)' }), dirs),
     el('label', { class: 'field' }, el('span', { text: 'Cerrar malla: tamaño de vóxel (mm)' }), voxel),
     el('label', { class: 'field' }, el('span', { text: 'Cerrar malla: grosor de láminas sueltas (mm)' }), shell),
@@ -807,7 +890,9 @@ async function openSettings() {
   try {
     await call('settings_set', { changes: { library_dirs: dirs.value.split('\n').map((x) => x.trim()).filter(Boolean),
       voxel_mm: +voxel.value, shell_mm: +shell.value, blender: blender.value.trim(),
-      depth_model: depthModel.value.trim(), depth_python: depthPython.value.trim() } });
+      depth_model: depthModel.value.trim(), depth_python: depthPython.value.trim(),
+      filament: filament.value, infill: +infill.value / 100, walls: +walls.value } });
+    if (state.which === 'relief') relief.refresh();
     loadLibrary(true);
   } catch (err) { fail(err); }
 }
@@ -887,7 +972,7 @@ $('send-split').addEventListener('click', (event) => sendResult('split', event.c
 $('inspect-mesh').addEventListener('click', async () => {
   const project = state.project;
   if (!project) return;
-  const result = state.which;
+  const result = state.which === 'relief' ? 'before' : state.which;
   const output = el('div', {}, el('p', { role: 'status', text: t('Midiendo la malla…') }));
   modal({ title: `${t('Inspeccionar malla')} · ${t(WHY[result])}`, body: output });
   try {
@@ -907,7 +992,7 @@ $('inspect-mesh').addEventListener('click', async () => {
 $('compare-project').addEventListener('click', async () => {
   const project = state.project;
   if (!project) return;
-  const result = state.which;
+  const result = state.which === 'relief' ? 'before' : state.which;
   const choices = [...new Map([project, ...state.projects].map((item) => [item.id, item])).values()];
   const other = el('select', { class: 'input', 'aria-label': t('Proyecto para comparar') },
     choices.map((item) => el('option', { value: item.id, text: item.name })));
@@ -1025,15 +1110,56 @@ $('import-family-mesh').addEventListener('click', async () => {
 });
 $('btn-skills').addEventListener('click', () => window.open('/api/agent/skills/page', '_blank', 'noopener'));
 for (const id of ['s-size', 's-edge', 's-faces', 's-ground', 's-base', 's-plinth', 's-plinth-name', 's-plinth-socket', 's-plinth-depth']) $(id).addEventListener('change', saveSettings);
-for (const b of $('view-seg').children) b.addEventListener('click', () => {
-  state.which = b.dataset.which;
+function see(which) {
+  if (which !== 'relief') relief.stopPicking();
+  state.which = which;
   $('address-notice').hidden = true;
   const id = state.project.id;
-  setRoute(state.which === 'before' ? `#/project/${id}` : `#/project/${id}/result/${state.which}`);
+  setRoute(['before', 'relief'].includes(which) ? `#/project/${id}` : `#/project/${id}/result/${which}`);
   refreshButtons();
   drawResult();
-  loadMesh(true);
+  return loadMesh(true);
+}
+for (const b of $('view-seg').children) b.addEventListener('click', () => see(b.dataset.which));
+async function reloadProject() {
+  const id = state.project?.id;
+  if (!id) return;
+  try {
+    const p = await call('project_get', { project_id: id });
+    if (state.project?.id === id) setProject(p, true);
+    loadProjects();
+  } catch (error) { fail(error); }
+}
+
+// ------------------------------------------------------------------ opening files from this computer, by hand or dropped
+async function openFile(file) {
+  const button = $('btn-open');
+  button.disabled = true;
+  button.textContent = t('Abriendo…');
+  try {
+    const { path } = await api(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', raw: file });
+    const version = ++navigation;
+    const p = await call('project_create', { source: path });
+    if (version === navigation) setProject(p);
+    loadProjects();
+  } catch (error) { fail(error); }
+  finally {
+    button.disabled = false;
+    button.textContent = t('Abrir un archivo');
+  }
+}
+$('btn-open').addEventListener('click', () => $('open-file').click());
+$('open-file').addEventListener('change', () => { const file = $('open-file').files[0]; $('open-file').value = ''; if (file) openFile(file); });
+$('studio').addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+$('studio').addEventListener('drop', (e) => {
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  e.preventDefault();
+  if (!/\.(png|jpe?g|webp)$/i.test(file.name) && !file.type.startsWith('image/')) openFile(file);
+  else if (state.project) relief.stamp(file, { spot: view.pick(e) });
+  else toast(t('Abre antes una pieza.'), 'err');
 });
+for (const id of ['go-cut', 'go-scan']) $(id).href += location.search;
 $('btn-sculpt').addEventListener('click', () => startJob('sculpt_start'));
 $('btn-direct').addEventListener('click', startDirect);
 $('btn-remodel').addEventListener('click', () => startJob('remodel_start'));

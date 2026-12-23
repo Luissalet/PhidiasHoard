@@ -30,6 +30,8 @@
       <span class="job-bar"><span id="job-fill"></span></span>
       <button class="btn small" id="job-cancel" type="button" hidden>Cancelar trabajo</button>
     </div>
+    <a class="btn small" id="go-cut" href="/cut.html">Cortar</a>
+    <a class="btn small" id="go-scan" href="/scan.html">Escaneos</a>
     <button class="btn small" id="btn-skills" title="Procedimientos de la biblioteca de skills que reciben los agentes que se conectan a esta app">Skills</button>
     <button class="btn small" id="btn-settings" title="Carpetas de modelos y opciones de Blender">Ajustes</button>
     <button class="btn small" id="import-family-mesh" type="button">Importar de la familia</button>
@@ -46,6 +48,8 @@
           <input type="search" id="lib-search" class="input" placeholder="Buscar un escenario" aria-label="Buscar en la biblioteca">
           <button class="btn small" id="lib-refresh" title="Volver a leer las carpetas">Releer</button>
         </div>
+        <button class="btn small" id="btn-open" type="button">Abrir un archivo</button>
+        <input type="file" id="open-file" accept=".stl,.3mf,.obj,.glb,.gltf,.dae,.fbx,.blend,.zip" aria-label="Abrir un archivo" hidden>
         <div id="lib-list" class="list"></div>
       </div>
       <div class="pane" id="pane-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
@@ -59,6 +63,7 @@
       <div class="viewbar">
         <div class="seg" id="view-seg" role="group" aria-label="Qué se ve">
           <button data-which="before" class="active">Original</button>
+          <button data-which="relief" disabled>Relieve</button>
           <button data-which="remodel" disabled>Remodelado</button>
           <button data-which="sculpt" disabled>Esculpido</button>
           <button data-which="closed" disabled>Sólido cerrado</button>
@@ -86,6 +91,7 @@
           <h2 id="address-message"></h2>
           <button class="btn" id="address-action" type="button"></button>
         </div>
+        <div class="loading view-note" id="view-note" role="status" hidden></div>
         <div class="loading" id="loading" hidden>Cargando la malla…</div>
         <div class="address-notice mesh-notice" id="mesh-notice" role="status" hidden>
           <p>La vista 3D no está disponible.</p>
@@ -111,6 +117,22 @@
     </section>
 
     <aside class="side right" id="right" hidden>
+      <section class="card" id="changes-card" hidden>
+        <h2>Cambios propuestos</h2>
+        <div class="seg" id="change-view" role="group" aria-label="Qué se ve"><button type="button" data-mode="before">Ahora</button><button type="button" data-mode="after">Propuesta</button></div>
+        <div id="change-list" class="mats"></div>
+        <div class="row" id="change-all"><button class="btn small" id="changes-discard" type="button">Descartar todo</button><button class="btn small primary" id="changes-keep" type="button">Conservar todo</button></div>
+      </section>
+      <section class="card" id="relief-card" hidden>
+        <h2>Relieve</h2>
+        <div id="balance" class="balance"></div>
+        <label class="check"><input type="checkbox" id="tint" checked><span>Marcar lo que sale y lo que se talla</span></label>
+      </section>
+      <section class="card" id="zone-card">
+        <h2>Zonas <small id="zone-count"></small></h2>
+        <button class="btn small" id="zone-new" type="button" aria-pressed="false">Nueva zona</button>
+        <div id="zone-list" class="mats"></div>
+      </section>
       <section class="card">
         <h2>Impresión</h2>
         <label class="field"><span>Lado mayor (mm)</span><input type="number" id="s-size" class="input" min="10" max="2000" step="5"></label>
@@ -130,6 +152,7 @@
           <label class="field"><span>Profundidad del alojamiento (mm)</span><input id="s-plinth-depth" class="input" type="number" min="0.4" max="10" step="0.1"></label>
         </div>
         <label class="check"><input type="checkbox" id="close-fill-interior" checked><span>Rellenar cavidades al cerrar</span></label>
+        <a class="btn small" id="btn-cut" href="/cut.html">Cortar en piezas</a>
       </section>
       <section class="card" id="print-card" tabindex="-1" hidden>
         <h2>Archivos de impresión</h2>
