@@ -193,3 +193,5 @@ img.sheet { width: 100%; border-radius: 8px; border: 1px solid var(--hoard-borde
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+/* The hidden text of the related panel stays inside its card: loose, it made the page taller and an address scrolled it. */
+#related-card { position: relative; }
