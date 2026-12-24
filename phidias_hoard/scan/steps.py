@@ -9,6 +9,7 @@ import numpy as np
 from scipy.sparse import csr_matrix, diags
 from scipy.spatial import ConvexHull, QhullError, cKDTree
 
+from ..errors import PhidiasError
 from . import geom, patch
 from .reduce import reduce as collapse
 
@@ -645,6 +646,9 @@ def solid(P, F, ctx, *, say: Say | None = None):
     state = geom.check(P, F)
     if not state["closed"]:
         P, F = geom.tidy(P, F)
+        if not len(F):                                        # nothing with a surface is left to close
+            raise PhidiasError("invalid", "El escaneo no tiene superficie suficiente para cerrar una pieza. / "
+                                          "The scan has not enough surface to close a part.")
         state = geom.check(P, F)
     mended = 0
     if not state["closed"]:
