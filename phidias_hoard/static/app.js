@@ -576,7 +576,7 @@ async function drawPieces() {
   let plan;
   try { plan = await call('remodel_plan', { project_id: p.id }); } catch (err) { list.replaceChildren(el('div', { class: 'hint', text: err.message || 'No se pudo despiezar.' })); return; }
   if (!state.project || state.project.id !== p.id) return;
-  $('piece-count').textContent = t('${pieces} piezas, ${types} tipos', { pieces: plan.pieces, types: plan.types.length });
+  $('piece-count').textContent = [plan.pieces === 1 ? t('1 pieza') : t('${n} piezas', { n: plan.pieces }), plan.types.length === 1 ? t('1 tipo') : t('${n} tipos', { n: plan.types.length })].join(', ');
   list.replaceChildren();
   const save = async (type, change) => { try { await call('remodel_set', { project_id: p.id, types: { [type]: change } }); drawPieces(); } catch (err) { fail(err); } };
   for (const part of plan.types) {
