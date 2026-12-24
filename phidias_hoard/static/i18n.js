@@ -299,6 +299,8 @@ const english = {
   '16 millones': '16 million',
   '30 millones': '30 million',
   'Borrar': 'Delete',
+  'Alzado': 'Front', 'Perfil': 'Side', 'Planta': 'Top', 'Vistas': 'Views', 'Cotas': 'Dimensions', 'Perspectiva': 'Perspective',
+  'Elegir del mundo': 'Choose from the world', 'Qué representa': 'What it shows', 'Qué quieres': 'What you want',
   'sin esculpir': 'not sculpted',
   'esculpido': 'sculpted',
   'cerrado': 'closed',

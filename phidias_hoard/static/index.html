@@ -69,6 +69,7 @@
           <button data-which="closed" disabled>Sólido cerrado</button>
           <button data-which="asset" disabled>Asset de juego</button>
         </div>
+        <label class="check" id="dims-box"><input type="checkbox" id="show-dims" checked><span>Cotas</span></label>
         <label class="check" id="wire-box" hidden><input type="checkbox" id="wire" checked><span>Malla</span></label>
         <span class="viewinfo" id="view-info"></span>
         <span class="spacer"></span>
@@ -83,6 +84,10 @@
         <button class="btn" id="btn-export" disabled title="Guardar el STL en una carpeta Phidias junto al modelo de origen">Guardar junto al modelo</button>
       </div>
       <div class="viewport" id="viewport" tabindex="-1">
+        <svg class="cotas" id="dims" aria-hidden="true"></svg>
+        <div class="seg look-from" id="look-from" role="group" aria-label="Vistas" hidden>
+          <button type="button" data-look-from="iso">Perspectiva</button><button type="button" data-look-from="front">Alzado</button><button type="button" data-look-from="top">Planta</button><button type="button" data-look-from="side">Perfil</button>
+        </div>
         <div class="empty" id="empty">
           <h2>Elige un escenario de la biblioteca</h2>
           <p>Abre un modelo para esculpir el relieve de sus texturas o remodelar sus piezas. Puedes revisar la malla antes de exportarla.</p>
@@ -112,6 +117,11 @@
           <button class="btn small" id="publish-memory" type="button">Publicar en la memoria central</button>
           <span id="publish-memory-status" role="status"></span>
         </div>
+        <div class="row related-actions">
+          <span>Qué representa</span>
+          <button class="btn small" id="pick-character" type="button">Elegir del mundo</button>
+        </div>
+        <hoard-made-from id="who"></hoard-made-from>
         <hoard-related id="related" limit="6"></hoard-related>
       </section>
     </section>
@@ -195,6 +205,7 @@
   <div id="arrival-status" class="sr-only" role="status" aria-atomic="true"></div>
   <div id="toasts" class="toasts"></div>
   <script type="module" src="/api/family/related.js"></script>
+  <script type="module" src="/api/family/world.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

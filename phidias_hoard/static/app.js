@@ -5,6 +5,7 @@ import { $, el, api, toast, fail, modal, confirmBox, askText, nf, store } from '
 import { arrive, copyAddress, followRelated, linkText, readRoute } from '/family.js';
 import { lang, t, translateStatic } from '/i18n.js';
 import { createRelief } from '/relief.js';
+import { link as linkCharacter, whoCard, wishField } from '/who.js';
 
 translateStatic();
 
@@ -38,6 +39,43 @@ const view = (() => {
   let lines = null;
   const lineMat = new THREE.LineBasicMaterial({ color: 0x2a2520, transparent: true, opacity: 0.75 });
   let dirty = true;
+  // The three measures of what is in sight, outside the part and on the sides that face the camera.
+  const VIEWS = { iso: [0.62, -0.62, 0.48], front: [0, -1, 0.0001], top: [0, -0.0001, 1], side: [1, 0, 0.0001] };
+  const svg = $('dims');
+  let dims = true;
+  function drawDims() {
+    svg.replaceChildren();
+    const box = mesh?.geometry.boundingBox;
+    if (!dims || !box) return;
+    const corner = (x, y, z) => new THREE.Vector3(x ? box.max.x : box.min.x, y ? box.max.y : box.min.y, z ? box.max.z : box.min.z);
+    const w = host.clientWidth, h = host.clientHeight, size = box.getSize(new THREE.Vector3());
+    const eye = camera.position.clone().sub(box.getCenter(new THREE.Vector3())), sight = eye.clone().normalize();
+    const nx = eye.x > 0, ny = eye.y > 0, gap = size.length() * 0.07;
+    const to = (p) => { const q = p.clone().project(camera); return [(q.x + 1) / 2 * w, (1 - q.y) / 2 * h]; };
+    const node = (tag, attrs, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); };
+    const add = (a, b, out, value, facing) => {
+      if (facing > 0.93 || value <= 0) return;
+      const far = out.clone().multiplyScalar(gap), near = out.clone().multiplyScalar(gap * 0.35), all = far.clone().add(near);
+      const [x1, y1] = to(a.clone().add(far)), [x2, y2] = to(b.clone().add(far));
+      if (Math.hypot(x2 - x1, y2 - y1) < 34) return;
+      node('line', { x1, y1, x2, y2 });
+      for (const end of [a, b]) { const [p, q] = to(end.clone().add(near)), [r, s] = to(end.clone().add(all)); node('line', { x1: p, y1: q, x2: r, y2: s }); }
+      node('text', { x: Math.min(Math.max((x1 + x2) / 2, 28), w - 28), y: (y1 + y2) / 2 }, `${value.toLocaleString(lang, { maximumFractionDigits: value >= 100 ? 0 : 1 })} mm`);
+    };
+    add(corner(0, ny, 0), corner(1, ny, 0), new THREE.Vector3(0, ny ? 1 : -1, 0), size.x, Math.abs(sight.x));
+    add(corner(nx, 0, 0), corner(nx, 1, 0), new THREE.Vector3(nx ? 1 : -1, 0, 0), size.y, Math.abs(sight.y));
+    if (Math.abs(sight.z) < 0.93) add(corner(!nx, ny, 0), corner(!nx, ny, 1), new THREE.Vector3(nx ? -1 : 1, 0, 0), size.z, Math.abs(sight.z));
+  }
+  function setDims(on) { dims = on; dirty = true; }
+  function look(name) {
+    if (!mesh) return;
+    const s = mesh.geometry.boundingSphere;
+    const d = s.radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.05;
+    controls.target.copy(s.center);
+    camera.position.copy(s.center).add(new THREE.Vector3(...VIEWS[name]).normalize().multiplyScalar(d));
+    controls.update();
+    dirty = true;
+  }
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
@@ -53,6 +91,7 @@ const view = (() => {
     if (controls.update() || dirty) {
       key.position.copy(camera.position).add(new THREE.Vector3(0, 0, camera.position.length() * 0.6));
       renderer.render(scene, camera);
+      drawDims();
       dirty = false;
     }
   })();
@@ -65,6 +104,8 @@ const view = (() => {
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    $('look-from').hidden = false;
     if (delta) paint(geo, new Float32Array(buffer, 8 + head[0] * 12 + head[1] * 12, head[0]));
     if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
     mesh = new THREE.Mesh(geo, delta && tint ? tinted : material);
@@ -92,7 +133,7 @@ const view = (() => {
     dirty = true;
   }
   function showEdges(on) { if (lines) { lines.visible = on; dirty = true; } }
-  function clear() { setEdges(null); if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; dirty = true; } }
+  function clear() { setEdges(null); if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; dirty = true; } $('look-from').hidden = true; }
   material.polygonOffset = true; material.polygonOffsetFactor = 1; material.polygonOffsetUnits = 1;
   // Choosing faces: the original stays in memory, since a zone is made of its triangles whatever is in sight.
   let source = null, over = null, picking = null, down = null;
@@ -152,8 +193,11 @@ const view = (() => {
     if (found) picking(found);
   });
   function onPick(fn) { picking = fn; host.style.cursor = fn ? 'crosshair' : ''; }
-  return { show, clear, resize, setEdges, showEdges, mark, setSource, setTint, pick, onPick };
+  return { show, clear, resize, setEdges, showEdges, mark, setSource, setTint, pick, onPick, look, setDims };
 })();
+$('show-dims').addEventListener('change', (e) => view.setDims(e.target.checked));
+$('look-from').addEventListener('click', (e) => { const from = e.target.dataset.lookFrom; if (from) view.look(from); });
+const drawWho = whoCard(() => state.project);
 
 const relief = createRelief({ view, call, project: () => state.project, showing: () => state.which === 'relief', see: () => see('relief'), reload: () => reloadProject() });
 let meshRequest;
@@ -325,6 +369,7 @@ function setRoute(hash) {
 
 function drawRelated(p) {
   $('related-card').hidden = !p;
+  drawWho(p);
   $('jump-related').hidden = !p;
   related.toggleAttribute('data-private', !p || !!(p.private || p.archived || p.job));
   if (p?.addresses?.project) related.setAttribute('uri', p.addresses.project);
@@ -618,23 +663,27 @@ function drawDirector() {
 }
 
 async function startRemodelDirect() {
-  const wish = el('textarea', { class: 'input', rows: '3', placeholder: 'Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)' });
+  const field = wishField('Opcional: qué quieres (celosías en los pisos altos, puerta en el frente, columnas estriadas…)');
   const r = await modal({ title: 'Remodelar con IA', body: [
-    el('p', { text: 'El modelo mira cada tipo de pieza del original y sus texturas, decide qué es y con qué parámetros se reconstruye, mira la construcción junto al original y la corrige. Sus decisiones sustituyen a las del panel Piezas.' }), wish],
+    el('p', { text: 'El modelo mira cada tipo de pieza del original y sus texturas, decide qué es y con qué parámetros se reconstruye, mira la construcción junto al original y la corrige. Sus decisiones sustituyen a las del panel Piezas.' }), ...field.nodes],
     buttons: [{ label: 'Cancelar', value: null }, { label: 'Empezar', value: 'ok', kind: 'primary' }] });
   if (!r) return;
-  try { watchJob((await call('remodel_start', { project_id: state.project.id, direct: true, wish: wish.value })).id); } catch (err) { fail(err); }
+  try {
+    watchJob((await call('remodel_start', { project_id: state.project.id, direct: true, wish: field.wish.value })).id);
+    if (field.who) await linkCharacter(state.project, field.who);
+  } catch (err) { fail(err); }
 }
 
 async function startDirect() {
-  const wish = el('textarea', { class: 'input', rows: '3', placeholder: 'Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)' });
+  const field = wishField('Opcional: qué quieres de este esculpido (piedra más gastada, suelo liso, tejas muy marcadas…)');
   const r = await modal({ title: 'Dirigir con IA', body: [
-    el('p', { text: 'El modelo mira cada material, decide receta, profundidad, recortes y detalle añadido, esculpe una prueba, la mira junto al original y la rehace mientras no le convenza. Después hace el esculpido final. Sus decisiones sustituyen a las recetas actuales.' }), wish],
+    el('p', { text: 'El modelo mira cada material, decide receta, profundidad, recortes y detalle añadido, esculpe una prueba, la mira junto al original y la rehace mientras no le convenza. Después hace el esculpido final. Sus decisiones sustituyen a las recetas actuales.' }), ...field.nodes],
     buttons: [{ label: 'Cancelar', value: null }, { label: 'Empezar', value: 'ok', kind: 'primary' }] });
   if (!r) return;
   try {
     await flushSettings();
-    watchJob((await call('direct_start', { project_id: state.project.id, wish: wish.value })).id);
+    watchJob((await call('direct_start', { project_id: state.project.id, wish: field.wish.value })).id);
+    if (field.who) await linkCharacter(state.project, field.who);
   } catch (err) { fail(err); }
 }
 
